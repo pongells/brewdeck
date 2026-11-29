@@ -41,11 +41,10 @@ const char *ws_mode_name(int mode);   // "HOME", "BREW_AUTO", ... (the strings t
 // data: UpdateSystemStateCommandDto { tarePending: true } }, byte for byte what the machine's web UI sends.
 extern const uint8_t PB_TARE_CMD[];
 extern const size_t PB_TARE_CMD_LEN;   // 17
-// Save: WebSocketMessageDto { action: "c_save_act_prof" } and nothing else, as the web UI's
-// persistActiveProfile(). Saves the ACTIVE profile's values into the stored profile and, by the web UI's wording
-// ("Profile set as default"), makes it the boot profile.
-extern const uint8_t PB_SAVE_PROF_CMD[];
-extern const size_t PB_SAVE_PROF_CMD_LEN;   // 17
+// Save: WebSocketMessageDto { action: "c_save_act_prof", data: SettingsContextDto { userRevision: rev } }, as the
+// web UI's persistActiveProfile() (the revision always written, 0 too). Saves the ACTIVE profile's values into the
+// stored profile and, by the web UI's wording ("Profile set as default"), makes it the boot profile.
+size_t pb_save_prof_cmd(uint32_t rev, uint8_t *out, size_t cap);   // bytes written, 0 = out too small
 // Flush: WebSocketMessageDto { action: "c_opmode", data: UpdateSystemStateCommandDto
 // { operationMode } }, as the web UI's Flush / Auto buttons. ONLY these modes are ever built; anything else -> 0.
 enum { PB_MODE_FLUSH = 2, PB_MODE_FLUSH_AUTO = 5, PB_MODE_HOME = 7 };
@@ -57,6 +56,9 @@ size_t pb_opmode_cmd(int mode, uint8_t *out, size_t cap);   // bytes written (14
 // without being copied; the caller must not log or keep the frame.
 typedef struct { bool valid, force_predictive, hw_enabled, bt_enabled; } WsScaleCfg;
 bool pb_scale_cfg(const uint8_t *b, size_t n, WsScaleCfg *o);
+// d_settings: ONLY userRevision (field 10, a counter the machine checks on profile changes / saves; the web UI sends
+// it back with them); 0 and false when absent (older Gaggiuino firmware). Nothing else read.
+bool pb_user_revision(const uint8_t *b, size_t n, uint32_t *rev);
 // d_settings: ONLY boiler.steamSetPoint; 0 when absent. Nothing else read.
 bool pb_steam_set(const uint8_t *b, size_t n, uint32_t *deg);
 // d_settings: ONLY versions.frontVersion (the machine's built-in screen) and versions.staticVersion (its web UI),
@@ -72,11 +74,12 @@ bool pb_versions(const uint8_t *b, size_t n, char *front, size_t fn, char *stat,
 bool pb_profile_info(const uint8_t *b, size_t n, uint32_t *id, char *name, size_t ncap, float *weight);
 // Builds the complete WebSocketMessageDto { action "c_upd_act_prof", data <patched profile> } into out.
 // Returns its length, 0 if the profile is malformed or out is too small.
-size_t pb_weight_cmd(const uint8_t *prof, size_t n, float weight, uint8_t *out, size_t cap);
+// rev >= 0: ProfileDto.userRevision (field 7) set to it, as the web UI does (d_settings userRevision); < 0: untouched.
+size_t pb_weight_cmd(const uint8_t *prof, size_t n, float weight, int64_t rev, uint8_t *out, size_t cap);
 // pb_temp_cmd: the same c_upd_act_prof envelope with only ProfileDto.waterTemperature (field 4) set to temp
 // (1-105 degC; 0 = heater off is never built; per-phase temperatures are left alone, as the web UI's dashboard
 // does). 0 on error / out of range.
-size_t pb_temp_cmd(const uint8_t *prof, size_t n, float temp, uint8_t *out, size_t cap);
+size_t pb_temp_cmd(const uint8_t *prof, size_t n, float temp, int64_t rev, uint8_t *out, size_t cap);
 // pb_profile_temp: ProfileDto.waterTemperature (0 if absent = brew heater off)
 bool pb_profile_temp(const uint8_t *b, size_t n, float *temp);
 

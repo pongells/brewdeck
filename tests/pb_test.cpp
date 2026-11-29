@@ -40,8 +40,23 @@ int main(int, char **argv) {
   // the fixed commands, byte for byte (what the machine's web UI sends)
   static const uint8_t tare[] = {0x0A, 11, 'c', '_', 't', 'a', 'r', 'e', '_', 'p', 'e', 'n', 'd', 0x12, 2, 0x10, 1};
   CHECK(PB_TARE_CMD_LEN == sizeof tare && !memcmp(PB_TARE_CMD, tare, sizeof tare));
-  static const uint8_t save[] = {0x0A, 15, 'c', '_', 's', 'a', 'v', 'e', '_', 'a', 'c', 't', '_', 'p', 'r', 'o', 'f'};
-  CHECK(PB_SAVE_PROF_CMD_LEN == sizeof save && !memcmp(PB_SAVE_PROF_CMD, save, sizeof save));
+  // save: the envelope + SettingsContextDto { 1: userRevision }, the revision always written (0 too), as the web UI
+  static const uint8_t save[] = {0x0A, 15, 'c', '_', 's', 'a', 'v', 'e', '_', 'a', 'c', 't', '_', 'p', 'r', 'o', 'f',
+                                 0x12, 2, 0x08, 0x00};
+  uint8_t sv[32];
+  CHECK(pb_save_prof_cmd(0, sv, sizeof sv) == sizeof save && !memcmp(sv, save, sizeof save));
+  CHECK(pb_save_prof_cmd(300, sv, sizeof sv) == sizeof save + 1 && sv[18] == 3 && sv[20] == 0xAC && sv[21] == 0x02);
+  CHECK(pb_save_prof_cmd(0, sv, sizeof save - 1) == 0);
+  {   // d_settings: only userRevision (field 10) is read; absent (older firmware) = false
+    std::vector<uint8_t> st;
+    vput(st, 9 << 3 | 2); vput(st, 2); st.push_back('e'); st.push_back('n');   // languageCode
+    vput(st, 10 << 3); vput(st, 300);                                          // userRevision
+    vput(st, 11 << 3); vput(st, 2);                                            // nextHomeUserId
+    uint32_t rev = 9;
+    CHECK(pb_user_revision(st.data(), st.size(), &rev) && rev == 300);
+    CHECK(!pb_user_revision(st.data(), 4, &rev) && rev == 0);
+    CHECK(!pb_user_revision(st.data(), st.size() - 3, &rev));                  // cut inside a field: malformed
+  }
   // flush modes only: anything else (steam, brewing, descaling, ...) is refused
   uint8_t om[32];
   for (int m = 0; m <= 9; m++) {

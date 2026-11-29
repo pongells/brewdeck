@@ -16,6 +16,8 @@ On the screen:
   Ready screen; a row opens its details, with pictures of it while brewing and steaming too (Ready | Brewing |
   Steam), where Install (tap twice) installs it like an update.
   Holding the screen for 5 s while it starts boots the previous firmware, whatever interface is installed.
+- Gaggiuino 11a5ca1 (home users): stop weight, brew temperature and saves carry the machine's settings revision, as
+  its web UI does. Checked against 11a5ca1's recordings: everything the screen reads is unchanged.
 
 For developers:
 - API 1.x additions (`BD_HAS_UI_CATALOG`): `bd_ui_catalog`, `bd_ui_install`, `bd_ui_preview`, and `title` in the

@@ -31,7 +31,7 @@ int main(int, char **argv) {
     CHECK(pb_profile_info(prof, pn, &id0, n0, sizeof n0, &w0));
     printf("active profile %u \"%s\", target %.1f g, %u B\n", (unsigned)id0, n0, w0, (unsigned)pn);
     static uint8_t cmd[8192], cmd2[8192], back[8192];
-    const size_t cn = pb_weight_cmd(prof, pn, 18.5f, cmd, sizeof cmd);
+    const size_t cn = pb_weight_cmd(prof, pn, 18.5f, -1, cmd, sizeof cmd);
     CHECK(cn > 0);
     char act[24];
     const uint8_t *d;
@@ -41,57 +41,76 @@ int main(int, char **argv) {
     CHECK(id1 == id0 && !strcmp(n1, n0) && w1 == 18.5f);
     CHECK(w0 <= 0 || dl == pn);                                        // weight replaced in place: same size
     // only the weight differs: patching back to the old weight gives the same bytes as patching the original
-    const size_t bn = pb_weight_cmd(d, dl, w0, back, sizeof back);
-    const size_t c2 = pb_weight_cmd(prof, pn, w0, cmd2, sizeof cmd2);
+    const size_t bn = pb_weight_cmd(d, dl, w0, -1, back, sizeof back);
+    const size_t c2 = pb_weight_cmd(prof, pn, w0, -1, cmd2, sizeof cmd2);
     CHECK(bn > 0 && bn == c2 && !memcmp(back, cmd2, bn));
     {   // with the profile's own weight the command carries the profile byte for byte
-      const size_t sn = pb_weight_cmd(prof, pn, w0, cmd2, sizeof cmd2);
+      const size_t sn = pb_weight_cmd(prof, pn, w0, -1, cmd2, sizeof cmd2);
       const uint8_t *sd;
       size_t sdl;
       CHECK(sn && pb_envelope(cmd2, sn, act, sizeof act, &sd, &sdl) && sdl == pn && !memcmp(sd, prof, pn));
     }
-    CHECK(pb_weight_cmd(prof, pn, 200.1f, cmd, sizeof cmd) == 0);       // out of the API's range (0-200 g)
-    CHECK(pb_weight_cmd(prof, pn, -0.1f, cmd, sizeof cmd) == 0);
-    CHECK(pb_weight_cmd(prof, pn, 18.5f, cmd, 64) == 0);                // buffer too small
-    CHECK(pb_weight_cmd(prof, pn - 3, 18.5f, cmd, sizeof cmd) == 0);    // truncated profile
+    CHECK(pb_weight_cmd(prof, pn, 200.1f, -1, cmd, sizeof cmd) == 0);       // out of the API's range (0-200 g)
+    CHECK(pb_weight_cmd(prof, pn, -0.1f, -1, cmd, sizeof cmd) == 0);
+    CHECK(pb_weight_cmd(prof, pn, 18.5f, -1, cmd, 64) == 0);                // buffer too small
+    CHECK(pb_weight_cmd(prof, pn - 3, 18.5f, -1, cmd, sizeof cmd) == 0);    // truncated profile
     // brew temperature: only ProfileDto.waterTemperature changes; with the profile's own value the bytes are identical
     float t0 = 0, t1 = 0;
     CHECK(pb_profile_temp(prof, pn, &t0));
     printf("active profile brew temperature %.1f C\n", t0);
-    const size_t tn = pb_temp_cmd(prof, pn, 94.0f, cmd, sizeof cmd);
+    const size_t tn = pb_temp_cmd(prof, pn, 94.0f, -1, cmd, sizeof cmd);
     CHECK(tn > 0 && pb_envelope(cmd, tn, act, sizeof act, &d, &dl) && !strcmp(act, "c_upd_act_prof"));
     CHECK(pb_profile_temp(d, dl, &t1) && t1 == 94.0f);
     CHECK(pb_profile_info(d, dl, &id1, n1, sizeof n1, &w1) && id1 == id0 && !strcmp(n1, n0) && w1 == w0);
     CHECK(t0 <= 0 || dl == pn);
     {
-      const size_t sn = pb_temp_cmd(prof, pn, t0, cmd2, sizeof cmd2);
+      const size_t sn = pb_temp_cmd(prof, pn, t0, -1, cmd2, sizeof cmd2);
       const uint8_t *sd;
       size_t sdl;
       CHECK(t0 < 1 || (sn && pb_envelope(cmd2, sn, act, sizeof act, &sd, &sdl) && sdl == pn && !memcmp(sd, prof, pn)));
     }
     {   // weight then temperature on the result (what ws.cpp does with keep_sent): both survive
-      const size_t wn = pb_weight_cmd(prof, pn, 18.5f, cmd2, sizeof cmd2);
+      const size_t wn = pb_weight_cmd(prof, pn, 18.5f, -1, cmd2, sizeof cmd2);
       const uint8_t *wd = NULL;
       size_t wdl = 0;
       CHECK(wn && pb_envelope(cmd2, wn, act, sizeof act, &wd, &wdl));
       if (!wd) return report("shot_test");
       static uint8_t wp[8192];
       memcpy(wp, wd, wdl);
-      const size_t t2 = pb_temp_cmd(wp, wdl, 93.0f, cmd, sizeof cmd);
+      const size_t t2 = pb_temp_cmd(wp, wdl, 93.0f, -1, cmd, sizeof cmd);
       CHECK(t2 && pb_envelope(cmd, t2, act, sizeof act, &d, &dl));
       CHECK(pb_profile_info(d, dl, &id1, n1, sizeof n1, &w1) && w1 == 18.5f && pb_profile_temp(d, dl, &t1) && t1 == 93.0f);
     }
     {   // profile without the field (proto3 drops 0): it is added, in field order
       static const uint8_t mini[] = {0x0A, 0x01, 'P', 0x30, 0x08};   // name "P", id 8
-      const size_t mn = pb_temp_cmd(mini, sizeof mini, 92.0f, cmd, sizeof cmd);
+      const size_t mn = pb_temp_cmd(mini, sizeof mini, 92.0f, -1, cmd, sizeof cmd);
       CHECK(mn && pb_envelope(cmd, mn, act, sizeof act, &d, &dl) && dl == sizeof mini + 5);
       CHECK(d[3] == 0x25 && d[dl - 2] == 0x30 && pb_profile_temp(d, dl, &t1) && t1 == 92.0f);
     }
-    CHECK(pb_temp_cmd(prof, pn, 1.0f, cmd, sizeof cmd) != 0);          // 1-105: low values are real profiles
-    CHECK(pb_temp_cmd(prof, pn, 59.0f, cmd, sizeof cmd) != 0);
-    CHECK(pb_temp_cmd(prof, pn, 106.0f, cmd, sizeof cmd) == 0);
-    CHECK(pb_temp_cmd(prof, pn, 0.0f, cmd, sizeof cmd) == 0);           // never switch the heater off
-    CHECK(pb_temp_cmd(prof, pn - 3, 94.0f, cmd, sizeof cmd) == 0);      // truncated profile
+    {   // the settings revision (Gaggiuino 11a5ca1+): field 7 at the end, replacing the profile's own, 0 included
+      float wr = 0, tr = 0;
+      static const int64_t REVS[] = {0, 5, 300};
+      for (int64_t rev : REVS) {
+        const size_t rn = pb_weight_cmd(prof, pn, 18.5f, rev, cmd, sizeof cmd);
+        CHECK(rn && pb_envelope(cmd, rn, act, sizeof act, &d, &dl) && d[dl - (rev > 127 ? 3 : 2)] == 0x38);
+        CHECK(pb_profile_info(d, dl, &id1, n1, sizeof n1, &wr) && wr == 18.5f && id1 == id0);
+        static uint8_t again[8192];                     // a second change on the result keeps one field 7
+        memcpy(again, d, dl);
+        const size_t an = pb_temp_cmd(again, dl, 93.0f, rev + 1, cmd2, sizeof cmd2);
+        const uint8_t *ad = NULL;
+        size_t adl = 0;
+        CHECK(an && pb_envelope(cmd2, an, act, sizeof act, &ad, &adl) && adl == dl);
+        CHECK(ad && ad[adl - (rev + 1 > 127 ? 3 : 2)] == 0x38 && pb_profile_temp(ad, adl, &tr) && tr == 93.0f);
+      }
+      const size_t on = pb_weight_cmd(prof, pn, w0, 0, cmd, sizeof cmd);   // own weight + revision 0: profile + 38 00
+      CHECK(on && pb_envelope(cmd, on, act, sizeof act, &d, &dl) && dl == pn + 2 && !memcmp(d, prof, pn));
+      CHECK(d[pn] == 0x38 && d[pn + 1] == 0x00);
+    }
+    CHECK(pb_temp_cmd(prof, pn, 1.0f, -1, cmd, sizeof cmd) != 0);          // 1-105: low values are real profiles
+    CHECK(pb_temp_cmd(prof, pn, 59.0f, -1, cmd, sizeof cmd) != 0);
+    CHECK(pb_temp_cmd(prof, pn, 106.0f, -1, cmd, sizeof cmd) == 0);
+    CHECK(pb_temp_cmd(prof, pn, 0.0f, -1, cmd, sizeof cmd) == 0);           // never switch the heater off
+    CHECK(pb_temp_cmd(prof, pn - 3, 94.0f, -1, cmd, sizeof cmd) == 0);      // truncated profile
   }
   {   // scale type from a synthetic GaggiaSettingsDto with fake secrets around it
     static const uint8_t st[] = {

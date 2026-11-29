@@ -64,10 +64,13 @@ Which action sends what: README, "What Brewdeck sends to the machine". How each 
 - **Profile select** (`POST /api/profile-select/<id>`): as a switch in the web UI. The web UI itself switches over the
   WebSocket (`c_upd_act_prof_id`).
 - **`c_upd_act_prof`**: the active profile with one value changed (stop weight or brew temperature). It changes the
-  running profile only, in RAM, as the web UI dashboard's -/+ does; the stored profile is unchanged.
-- **`c_save_act_prof`** (envelope only, 17 bytes `0A 0F "c_save_act_prof"`): saves the active profile's values into
-  the stored profile and makes it the boot profile, like the web UI's "Set as default". Answered by a `d_resp` with an
-  empty error field.
+  running profile only, in RAM, as the web UI dashboard's -/+ does; the stored profile is unchanged. Since Gaggiuino
+  11a5ca1 (home users) the profile carries `userRevision = 7`, set to the settings' `userRevision` (`d_settings`
+  field 10, 0 when absent), as the web UI does; the machine took changes without it too.
+- **`c_save_act_prof`** (`SettingsContextDto { userRevision = 1 }`, always written, 0 too: 21 bytes
+  `0A 0F "c_save_act_prof" 12 02 08 00` for revision 0; before 11a5ca1 the envelope alone): saves the active profile's
+  values into the stored profile and makes it the boot profile, like the web UI's "Set as default". Answered by a
+  `d_resp` with an empty error field.
 - **`c_opmode`** (`UpdateSystemStateCommandDto { operationMode }`): only FLUSH, FLUSH_AUTO and back to HOME.
 - **`c_tare_pend`** (`UpdateSystemStateCommandDto { tarePending: true }`, 17 bytes `0A 0B "c_tare_pend" 12 02 10 01`):
   as the web UI's tare.

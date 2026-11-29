@@ -224,8 +224,19 @@ const uint8_t PB_TARE_CMD[] = {0x0A, 11, 'c', '_', 't', 'a', 'r', 'e', '_', 'p',
                                0x12, 2, 0x10, 0x01};                                             // 2: data {2: true}
 const size_t PB_TARE_CMD_LEN = sizeof PB_TARE_CMD;
 
-const uint8_t PB_SAVE_PROF_CMD[] = {0x0A, 15, 'c', '_', 's', 'a', 'v', 'e', '_', 'a', 'c', 't', '_', 'p', 'r', 'o', 'f'};
-const size_t PB_SAVE_PROF_CMD_LEN = sizeof PB_SAVE_PROF_CMD;
+size_t pb_save_prof_cmd(uint32_t rev, uint8_t *out, size_t cap) {
+  static const char A[] = "c_save_act_prof";
+  const size_t vl = rev < 0x80 ? 1 : rev < 0x4000 ? 2 : rev < 0x200000 ? 3 : rev < 0x10000000 ? 4 : 5;
+  const size_t n = 2 + 15 + 2 + 1 + vl;
+  if (!out || cap < n) return 0;
+  size_t k = 0;
+  out[k++] = 0x0A; out[k++] = 15;                    // 1: action
+  memcpy(out + k, A, 15); k += 15;
+  out[k++] = 0x12; out[k++] = (uint8_t)(1 + vl);     // 2: data
+  out[k++] = 0x08;                                   //    SettingsContextDto { 1: userRevision }, 0 included
+  do { out[k++] = (uint8_t)((rev & 0x7F) | (rev > 0x7F ? 0x80 : 0)); rev >>= 7; } while (rev);
+  return k;
+}
 
 size_t pb_opmode_cmd(int mode, uint8_t *out, size_t cap) {
   if (mode != PB_MODE_FLUSH && mode != PB_MODE_FLUSH_AUTO && mode != PB_MODE_HOME) return 0;   // flushing only
@@ -287,6 +298,18 @@ bool pb_versions(const uint8_t *b, size_t n, char *front, size_t fn, char *stat,
       } else skip(&s, sw);
     }
     if (!s.ok) return false;
+  }
+  return r.ok && found;
+}
+
+bool pb_user_revision(const uint8_t *b, size_t n, uint32_t *rev) {
+  *rev = 0;
+  bool found = false;
+  Rd r = {b, b + n, true};
+  uint32_t no, wt;
+  while (next(&r, &no, &wt)) {
+    if (no == 10 && wt == 0) { *rev = (uint32_t)varint(&r); found = true; }   // only GaggiaSettingsDto.userRevision
+    else skip(&r, wt);
   }
   return r.ok && found;
 }
@@ -357,6 +380,14 @@ static void w_f32(Wr *w, float f) {
   for (int i = 0; i < 4; i++) w_byte(w, (uint8_t)(u >> (8 * i)));
 }
 
+// ProfileDto.userRevision (field 7, the highest): the machine's settings revision, as the web UI sends it with every
+// profile change (0 included); rev < 0 = leave the profile's own field as it is
+static void w_revision(Wr *w, int64_t rev) {
+  if (rev < 0) return;
+  w_byte(w, 0x38);
+  w_varint(w, (uint64_t)rev);
+}
+
 // GlobalStopConditionsDto with field 2 replaced: copy every other field, then weight
 static void w_weight(Wr *w, float weight) {
   uint32_t u;
@@ -397,7 +428,7 @@ static size_t act_wrap(uint8_t *out, size_t hdr_max, size_t dlen) {
   return hdr + dlen;
 }
 
-size_t pb_weight_cmd(const uint8_t *prof, size_t n, float weight, uint8_t *out, size_t cap) {
+size_t pb_weight_cmd(const uint8_t *prof, size_t n, float weight, int64_t rev, uint8_t *out, size_t cap) {
   if (!(weight >= 0 && weight <= BD_STOP_WEIGHT_MAX)) return 0;   // the API's range (the web UI allows 300)
   // 1) patched profile into the tail of out, 2) envelope header in front of it
   static const char ACT[] = "c_upd_act_prof";
@@ -424,6 +455,7 @@ size_t pb_weight_cmd(const uint8_t *prof, size_t n, float weight, uint8_t *out, 
     }
     skip(&r, wt);
     if (!r.ok) return 0;
+    if (no == 7 && rev >= 0) continue;              // the old userRevision: written at the end
     w_varint(&w, (uint64_t)no << 3 | wt);
     w_bytes(&w, f0, (size_t)(r.p - f0));
   }
@@ -436,11 +468,12 @@ size_t pb_weight_cmd(const uint8_t *prof, size_t n, float weight, uint8_t *out, 
     w_varint(&w, (uint64_t)(g.p - tmp));
     w_bytes(&w, tmp, (size_t)(g.p - tmp));
   }
+  w_revision(&w, rev);
   if (!w.ok) return 0;
   return act_wrap(out, hdr_max, (size_t)(w.p - (out + hdr_max)));
 }
 
-size_t pb_temp_cmd(const uint8_t *prof, size_t n, float temp, uint8_t *out, size_t cap) {
+size_t pb_temp_cmd(const uint8_t *prof, size_t n, float temp, int64_t rev, uint8_t *out, size_t cap) {
   // low values are real profiles (a boiler-off test profile at 1 degC); 0 = heater off: never sent
   if (!(temp >= BD_BREW_TEMP_MIN && temp <= BD_BREW_TEMP_MAX)) return 0;
   static const char ACT[] = "c_upd_act_prof";
@@ -460,11 +493,13 @@ size_t pb_temp_cmd(const uint8_t *prof, size_t n, float temp, uint8_t *out, size
       continue;
     }
     if (no > 4 && !done) { w_byte(&w, 0x25); w_f32(&w, temp); done = true; }   // field order, as protobuf-ts
+    if (no == 7 && rev >= 0) continue;              // the old userRevision: written at the end
     w_varint(&w, (uint64_t)no << 3 | wt);
     w_bytes(&w, f0, (size_t)(r.p - f0));
   }
   if (!r.ok) return 0;
   if (!done) { w_byte(&w, 0x25); w_f32(&w, temp); }   // only fields 1-3 present (0 is not sent in proto3)
+  w_revision(&w, rev);
   if (!w.ok) return 0;
   return act_wrap(out, hdr_max, (size_t)(w.p - (out + hdr_max)));
 }

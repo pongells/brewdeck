@@ -113,6 +113,9 @@ static uint8_t *g_prof;                             // last d_act_prof (ProfileD
 static size_t g_prof_n;
 static uint8_t *g_cmd;                              // command buffer, PSRAM
 static const size_t PROF_CAP = 4096, CMD_CAP = 4096 + 64;
+// d_settings userRevision (pb_user_revision; WS task only): sent back with every profile change and save, as the
+// web UI does. 0 until the machine reports one (the web UI's default too); kept across reconnects
+static uint32_t g_user_rev;
 // requests come from the UI task, the WS task takes them: name and values are handed over under g_req_mux
 static portMUX_TYPE g_req_mux = portMUX_INITIALIZER_UNLOCKED;
 static volatile uint32_t g_w_req;                   // clock_ms() of the request, 0 = none
@@ -140,7 +143,7 @@ static void keep_sent(size_t n) {
 }
 
 // ---- save on the machine -----------------------------------------------------
-// c_save_act_prof (PB_SAVE_PROF_CMD) makes the screen's changes stick across a machine restart, like the Save button
+// c_save_act_prof (pb_save_prof_cmd) makes the screen's changes stick across a machine restart, like the Save button
 // of the machine's built-in screen: 3 s after the last weight / temperature change sent from here (one save for a run
 // of -/+ taps), and after a profile picked on this screen once the machine reports it active (boot profile). Only
 // while idle in HOME and only while the active profile is the one changed / picked; a pick that the machine has not
@@ -230,7 +233,8 @@ static void save_step(TcpConn &c) {
   }
   g_save_due = 0;
   g_chg_w = g_chg_t = false;                        // saved: active == stored from here
-  send_binary(c, PB_SAVE_PROF_CMD, PB_SAVE_PROF_CMD_LEN);
+  uint8_t save[32];
+  send_binary(c, save, pb_save_prof_cmd(g_user_rev, save, sizeof save));
   Log.printf("ws: profile saved on the machine (c_save_act_prof, profile %u \"%s\")\n", (unsigned)id, name);
   net_profile_saved((int)id);                       // the profile list re-reads its stored values
 }
@@ -260,7 +264,7 @@ static void weight_step(TcpConn &c) {
   }
   const float w = req10 / 10.0f;
   if (w == w0) return;                              // nothing to change
-  const size_t n = g_cmd ? pb_weight_cmd(g_prof, g_prof_n, w, g_cmd, CMD_CAP) : 0;
+  const size_t n = g_cmd ? pb_weight_cmd(g_prof, g_prof_n, w, g_user_rev, g_cmd, CMD_CAP) : 0;
   if (!n) { Log.println("ws: weight refused (could not build the command)"); return; }
   send_binary(c, g_cmd, n);
   keep_sent(n);
@@ -311,7 +315,7 @@ static void temp_step(TcpConn &c) {
   }
   const float t = (float)req_deg;
   if (t == t0) return;
-  const size_t n = g_cmd ? pb_temp_cmd(g_prof, g_prof_n, t, g_cmd, CMD_CAP) : 0;
+  const size_t n = g_cmd ? pb_temp_cmd(g_prof, g_prof_n, t, g_user_rev, g_cmd, CMD_CAP) : 0;
   if (!n) { Log.println("ws: temperature refused (could not build the command / out of range)"); return; }
   send_binary(c, g_cmd, n);
   keep_sent(n);
@@ -426,9 +430,15 @@ static void handle_frame(const uint8_t *f, size_t n, uint32_t *cnt) {
       if (res && !strcmp(ra, "c_upd_act_prof")) g_prof_n = 0;
     }
   } else if (!strcmp(act, "d_settings")) {
-    // carries MQTT credentials and API tokens: only the 3 scale-type flags (pb_scale_cfg), the steam set point (pb_steam_set) and the built-in screen / web UI versions
-    // (pb_versions, Menu > About; not logged) are decoded; nothing else of it is logged or
+    // carries MQTT credentials and API tokens: only the 3 scale-type flags (pb_scale_cfg), the steam set point
+    // (pb_steam_set), the built-in screen / web UI versions (pb_versions, Menu > About; not logged) and the settings
+    // revision (pb_user_revision, sent back with profile changes) are decoded; nothing else of it is logged or
     // kept, the frame buffer is overwritten by the next frame
+    uint32_t rev;
+    if (pb_user_revision(d, dl, &rev) && rev != g_user_rev) {
+      Log.printf("ws: settings revision %u (was %u)\n", (unsigned)rev, (unsigned)g_user_rev);
+      g_user_rev = rev;
+    }
     uint32_t steam;
     if (pb_steam_set(d, dl, &steam)) net_ws_steam_set(steam);
     char fv[28], sv[28];
