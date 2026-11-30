@@ -438,13 +438,19 @@ static void handle_frame(const uint8_t *f, size_t n, uint32_t *cnt) {
     uint32_t rev;
     // absent = 0 (protobuf leaves zeros out)
     if (!pb_user_revision(d, dl, &rev)) rev = 0;
+    const bool rev_first = !g_rev_logged;         // the first settings frame of this connection
     if (!g_rev_logged || rev != g_user_rev) {
       Log.printf("ws: settings revision %u (was %u)\n", (unsigned)rev, (unsigned)g_user_rev);
       g_user_rev = rev;
       g_rev_logged = true;
     }
     uint32_t steam;
-    if (pb_steam_set(d, dl, &steam)) net_ws_steam_set(steam);
+    if (pb_steam_set(d, dl, &steam)) {
+      static uint32_t s_logged = 0;                // logged once per connection (g_rev_logged's pass) and on a change
+      if (steam != s_logged || rev_first) Log.printf("ws: steam set point %u C\n", (unsigned)steam);
+      s_logged = steam;
+      net_ws_steam_set(steam);
+    }
     char fv[28], sv[28];
     if (pb_versions(d, dl, fv, sizeof fv, sv, sizeof sv)) net_ws_versions(fv, sv);
     WsScaleCfg sc;
