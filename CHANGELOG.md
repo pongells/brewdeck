@@ -12,7 +12,12 @@ which changes only when a custom UI would need changes.
 
 On the screen:
 - ESP32-P4: Menu > Interface says "Looking for the newest release..." until the screen's first check (90 s after it
-  starts; it read as if there were no list) and has a Check now button while the list is empty.
+  starts; it read as if there were no list) and has a Check now button while the list is empty; pulling the list
+  down checks too.
+- Start-up options: holding the screen for 5 s while it starts shows a page drawn by Brewdeck itself, whatever
+  interface is installed: start as usual, start the previous firmware (named, e.g. "Ledger v0.4.0"), or (ESP32-P4)
+  install the newest Brewdeck over Wi-Fi. Before, the hold started the previous firmware blindly, which after two
+  installs of other interfaces was not Brewdeck any more.
 
 ## v0.4.0 (2026-11-30)
 

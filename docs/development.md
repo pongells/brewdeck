@@ -43,7 +43,8 @@ script (exit code 3). `machine shot [10]` / `machine steam [10]` start the
 recorded shot / steam on the fake machine without touching the screen (the panel buttons go back to Ready first);
 `machine link off|on` makes it unreachable while it goes on (the panel's "Machine on/off" switches it off, stopping a
 shot or steam); `machine readiness <n>` reports that readiness (-1: its own again); `machine temp <c>|auto` holds
-the boiler temperature; `machine profile <id>` picks a profile as the web UI would. `tap_under <tag>` taps where the
+the boiler temperature; `machine profile <id>` picks a profile as the web UI would. `drag x1 y1 x2 y2 [ms [keep]]` moves in ms (default 100);
+`keep` stays pressed at the end, scripts go on until `release`. `tap_under <tag>` taps where the
 tag is even when something covers it (the idle clock, screen off). `machine ignore on|off`: the machine ignores
 commands (as `EMU_IGNORE=1`); `machine catalog off|on`: no release list until a release check (as
 `EMU_NO_CATALOG=1`). `back_to_ready [taps]` (a check) taps the shown Back, else Close, until Ready shows.
@@ -160,7 +161,9 @@ key). The screen reads the catalogue first and falls back to `update-esp32p4.txt
 without a release, sign a catalogue with the test key: put `screen.bin` and e.g. `ledger.bin` (release builds, `UI=`
 for the other), optionally `<name>.preview` (`tools/release-preview.sh`), in a folder, run `tools/uis.py catalog v0.9.0 esp32p4 <folder> <test key.pem> <out>`, serve `<out>`
 and use `/release?base=...`, then `/release?install=ledger` (or Menu > Interface). Holding the screen 5 s at start
-boots the other app slot.
+shows the start-up options (`core/recovery.cpp`, drawn by `core/recovery_view.cpp` with the core's own fonts from
+`tools/gen_core_font.py`; `sim/build-render-recovery.sh` renders each state): the other app slot, or the newest
+Brewdeck from the catalogue.
 
 The test key's public half goes in `include/update_test_key.h` (git-ignored, `UPDATE_TEST_PUBKEY_PEM`); without it a
 debug build accepts only the release key. Never publish a debug build's image: it carries the Wi-Fi password and the

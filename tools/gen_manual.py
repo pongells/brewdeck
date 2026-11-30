@@ -140,6 +140,9 @@ still ready
 button Menu
 wait 800
 still menu
+tap_tag action.interface
+wait 1500
+still interface
 button Display
 wait 800
 still display
