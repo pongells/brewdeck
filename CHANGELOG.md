@@ -10,6 +10,10 @@ which changes only when a custom UI would need changes.
 
 ## Unreleased
 
+On the screen:
+- ESP32-P4: Menu > Interface says "Looking for the newest release..." until the screen's first check (90 s after it
+  starts; it read as if there were no list) and has a Check now button while the list is empty.
+
 ## v0.4.0 (2026-11-30)
 
 On the ESP32-P4 board, install it from the screen: Menu > About > Install (tap twice). On the ESP32-S3, by USB as

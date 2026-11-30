@@ -66,7 +66,8 @@ static const char *HELP =
     "stdin: key s | tap x y | drag x1 y1 x2 y2 | hold x y ms | click x y | button <label> | wait ms | save f.raw |\n"
     "       savewin f.bmp | redraw | expect_no_cmd | expect_cmd <text> | # comment | quit\n"
     "env:   EMU_DATA=<dir> other machine data   EMU_SHOT_CUT=s cut the shot   EMU_SHOT_PROFILE=id   EMU_IGNORE=1 the\n"
-    "       machine ignores commands   EMU_FLUSHLOG=1 log big screen flushes   EMU_CMDLOG=<file> the UI's commands\n";
+    "       machine ignores commands   EMU_FLUSHLOG=1 log big screen flushes   EMU_CMDLOG=<file> the UI's commands\n"
+    "       EMU_NO_CATALOG=1 no release list until a check (Menu > Interface > Check now)\n";
 
 // ---- board layer (brewdeck_core.h): the emulator's screen is a frame buffer, its touch the mouse ----------------
 #include "bd_lvgl9.h"
@@ -849,9 +850,20 @@ bd_result bd_tare(void) {
   on_tare();
   return r;
 }
-const bd_release *bd_release_info(void) { return &g_rel; }
+// EMU_NO_CATALOG=1: no release check has answered yet (the screen's first 90 s); a check brings the list
+static bool g_no_cat = getenv("EMU_NO_CATALOG") != NULL;
+const bd_release *bd_release_info(void) {
+  if (g_no_cat) g_rel.state = BD_RELEASE_UNKNOWN;
+  return &g_rel;
+}
 uint32_t bd_seq_release(void) { return g_rel_seq; }
-void bd_release_check(void) { logged(BD_OK, true, "release_check"); }
+void bd_release_check(void) {
+  logged(BD_OK, true, "release_check");
+  if (!g_no_cat) return;
+  g_no_cat = false;
+  g_rel.state = BD_RELEASE_CURRENT;
+  g_rel_seq++;
+}
 bd_result bd_release_install(void) {
   const bool busy = g_m.brew_active || g_m.steam_active || g_m.hot_water_active || !strncmp(g_m.mode, "FLUSH", 5);
   const bd_result r = busy ? BD_ERR_BUSY : g_rel.state != BD_RELEASE_AVAILABLE || g_rel.installing ? BD_ERR_UNKNOWN_ID
@@ -868,6 +880,8 @@ bd_result bd_release_install(void) {
   return r;
 }
 const bd_catalog *bd_ui_catalog(void) {
+  static const bd_catalog none = {};
+  if (g_no_cat) return &none;
   snprintf(g_cat.version, sizeof g_cat.version, "%s", g_rel.version);
   for (int i = 0; i < g_cat.n; i++) g_cat.ui[i].current = !strcmp(g_cat.ui[i].name, BD_UI.name);
   return &g_cat;
@@ -1341,6 +1355,10 @@ static bool cmd_line(const char *l, uint32_t now, SDL_Keycode *key) {
     if (sscanf(l, "machine steam %d", &a) != 1) a = 1;
     machine_up(); stop_shot(); release_cancel(); g_heating = false;
     steam_set(true, a > 0 ? a : 1);
+  } else if (!strncmp(l, "machine catalog ", 16)) {   // off: no release check answered yet (like EMU_NO_CATALOG=1)
+    g_no_cat = !strncmp(l + 16, "off", 3);
+    if (!g_no_cat) g_rel.state = BD_RELEASE_CURRENT;
+    g_rel_seq++;
   } else if (!strncmp(l, "machine ignore ", 15)) {   // on: the machine ignores the UI's commands (like EMU_IGNORE=1)
     g_ignore = !strncmp(l + 15, "on", 2);
   } else if (!strcmp(l, "shot") || !strncmp(l, "shot ", 5)) {   // shot <caption>: for the contact sheet

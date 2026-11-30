@@ -20,7 +20,8 @@ emulator (`brew install sdl2`) and Pillow for the PNG conversion (`pip install p
 The fake machine plays a recorded shot and a recorded steam session. Emulator keys: `S` shot, `M` steam, `O` machine
 offline, `N` no Wi-Fi, `H` heating, `B` scale on / off, `P` scale type, `L` water level, `I` idle clock, `R` reload
 profiles, `Q` quit. The control panel next to the screen has the same actions and "Go to screen" shortcuts (Brewdeck's
-UI only). `EMU_SHOT_CUT=5` cuts the shot after 5 s; `EMU_IGNORE=1` makes the fake machine ignore commands.
+UI only). `EMU_SHOT_CUT=5` cuts the shot after 5 s; `EMU_IGNORE=1` makes the fake machine ignore commands;
+`EMU_NO_CATALOG=1` starts with no release list (a release check brings it).
 
 For scripts the emulator reads commands on stdin, one per line: `key s`, `tap x y`, `drag x1 y1 x2 y2`, `hold x y ms`,
 `click x y` (window coordinates), `button <panel label>`, `wait ms`, `save f.raw` (RGB565, `sim/topng.py` converts it),
@@ -44,7 +45,8 @@ recorded shot / steam on the fake machine without touching the screen (the panel
 shot or steam); `machine readiness <n>` reports that readiness (-1: its own again); `machine temp <c>|auto` holds
 the boiler temperature; `machine profile <id>` picks a profile as the web UI would. `tap_under <tag>` taps where the
 tag is even when something covers it (the idle clock, screen off). `machine ignore on|off`: the machine ignores
-commands (as `EMU_IGNORE=1`). `back_to_ready [taps]` (a check) taps the shown Back, else Close, until Ready shows.
+commands (as `EMU_IGNORE=1`); `machine catalog off|on`: no release list until a release check (as
+`EMU_NO_CATALOG=1`). `back_to_ready [taps]` (a check) taps the shown Back, else Close, until Ready shows.
 `if_shown <tag> : <command>` / `if_hidden <tag> : <command>` run a command only then (UIs reach a control in
 different ways). `repeat <n>` ... `end` runs the lines between n times. `mem_mark` / `expect_mem_growth <KB>` check
 the heap in use. `expect_order <tag> <tag> ...` checks that they are shown top to bottom in that order;

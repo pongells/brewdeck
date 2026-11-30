@@ -51,7 +51,7 @@ static void on_rel_install(lv_event_t *e) {
 // only there (tap, then "Tap again" within 3 s)
 static const int IF_ROWS = BD_MAX_UIS, PV_W = 320, PV_H = 192, TH_W = 160, TH_H = 96;
 static lv_obj_t *g_if_row[IF_ROWS], *g_if_title[IF_ROWS], *g_if_state[IF_ROWS], *g_if_about[IF_ROWS];
-static lv_obj_t *g_if_thumb[IF_ROWS], *g_if_empty;
+static lv_obj_t *g_if_thumb[IF_ROWS], *g_if_empty, *g_if_check;   // g_if_check: "Check now", while the list is empty
 static uint16_t *g_if_px[IF_ROWS], *g_if_th[IF_ROWS];   // our copies: 320 x 192 each picture, the 160 x 96 thumbnail
 static int g_if_nf[IF_ROWS];                     // pictures in g_if_px: Ready, then brewing and steam if the release has them
 static lv_image_dsc_t g_if_tdsc[IF_ROWS], g_ifd_dsc;
@@ -163,6 +163,11 @@ static void on_ifd_install(lv_event_t *e) {
          r == BD_OK ? "started" : r == BD_ERR_BUSY ? "machine busy" : "not available");
   menu_refresh();
 }
+static void on_if_check(lv_event_t *e) {
+  (void)e;
+  bd_release_check();                            // the state goes to CHECKING, which hides the button
+  bd_log("ui: release check from the Interface page");
+}
 static void if_refresh(void) {
   if (!g_if_empty) return;
   const bd_catalog *c = bd_ui_catalog();
@@ -181,12 +186,14 @@ static void if_refresh(void) {
     set_text(g_if_state[k], u->current ? "Running" : "");
     if (shown && u->has_preview) if_take_preview(k, u->name);   // only while shown: the download is on demand
   }
+  // before the first check (90 s after the start) the core has one scheduled: "Looking" too
   const char *empty = c->n ? NULL
-                    : g_rel_state == BD_RELEASE_CHECKING ? "Looking for the newest release..."
                     : g_rel_state == BD_RELEASE_FAILED ? "Could not reach the release list. The screen tries again later."
-                    : "The list comes with the newest release: the screen looks for it at start and once a day.";
+                    : g_rel_state == BD_RELEASE_CURRENT ? "The newest release has no list of interfaces."
+                    : "Looking for the newest release...";
   set_hidden(g_if_empty, !empty);
   if (empty) set_text(g_if_empty, empty);
+  set_hidden(g_if_check, !empty || g_rel_state == BD_RELEASE_CHECKING);
   // details
   if (g_if_sel < 0 || g_if_sel >= c->n) return;
   if (g_ifd_armed && lv_tick_elaps(g_ifd_armed) > REL_ARM_MS) g_ifd_armed = 0;
@@ -242,6 +249,13 @@ static void build_interface_page(void) {
   }
   g_if_empty = label(c, "", F_TEXT, COL_MUTED);
   lv_obj_set_style_pad_top(g_if_empty, 16, 0);
+  g_if_check = box(pg, 0, 0, 200, 52, COL_GOLD, RAD_CTRL);    // like the offline screen's main button
+  lv_obj_align(g_if_check, LV_ALIGN_TOP_MID, 0, 72);           // under the message (centred)
+  make_button(g_if_check, lv_color_mix(COL_GOLD, COL_BG, 200));
+  lv_obj_add_event_cb(g_if_check, on_if_check, LV_EVENT_CLICKED, NULL);
+  tag(g_if_check, "action.interface_check");
+  lv_obj_center(label(g_if_check, "Check now", F_TEXT_B, COL_BG));
+  set_hidden(g_if_check, true);
   lv_obj_t *n = label(pg, "Tap one to see it. To go back after installing another, hold the screen for 5 s while it "
                           "starts.", F_TEXT, COL_MUTED);
   lv_label_set_long_mode(n, LV_LABEL_LONG_MODE_WRAP);

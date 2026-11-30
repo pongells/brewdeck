@@ -2,9 +2,15 @@
 # Menu > Interface, a row opens its details, Install there, Tap again).
 # checks: X9
 wait_for screen.ready 10000
+# no release check answered yet (the first 90 s after a start): a UI may offer action.interface_check
+machine catalog off
 button Menu
 tap_tag action.interface
 expect_visible screen.interface 2000
+if_shown action.interface_check : shot X9: no list yet
+if_shown action.interface_check : tap_tag action.interface_check
+wait 300
+if_hidden row.interface.0 : machine catalog on
 expect_touch_targets 48
 shot X9: the interfaces
 tap_tag row.interface.1
