@@ -10,6 +10,11 @@ which changes only when a custom UI would need changes.
 
 ## Unreleased
 
+## v0.5.0 (2026-11-30)
+
+On the ESP32-P4 board, install it from the screen: Menu > About > Install (tap twice). On the ESP32-S3, by USB as
+before.
+
 On the screen:
 - ESP32-P4: Menu > Interface says "Looking for the newest release..." until the screen's first check (90 s after it
   starts; it read as if there were no list) and has a Check now button while the list is empty; pulling the list
@@ -20,6 +25,19 @@ On the screen:
   installs of other interfaces was not Brewdeck any more.
 - Small consistency fixes: every gold button has the same pressed shade, the Display page's -/+ match Ready's, and
   two buttons have the theme's corner radius.
+- Gaggiuino: checked with home users (Cafe Mode: the steam set point follows the active user) and with Gaggiuino's
+  ESP32-P4 machine screen in place of the Gen 3 one (same API; the swap renumbers the machine's profiles, Brewdeck
+  keeps its originals and recent picks by name).
+
+For developers:
+- The core draws the start-up options itself (`core/recovery.cpp`, `recovery_view.cpp`) with small fonts made from
+  the UI's (`tools/gen_core_font.py`); `sim/build-render-recovery.sh` renders each state (also in CI).
+- Each firmware notes which interface and version its app slot holds (so the start-up options can name the previous
+  one).
+- Emulator: `EMU_NO_CATALOG=1` / `machine catalog off|on` (no release list until a check), a release check takes
+  2 s, `drag x1 y1 x2 y2 [ms [keep]]` + `release` for slow and held drags.
+- Housekeeping: stale docs and comments, dead code, theme tokens for raw colours, LVGL 9.6's flag setters instead of
+  the deprecated `lv_obj_add_flag` / `lv_obj_remove_flag`, Wi-Fi reason names, CI cache keys.
 
 ## v0.4.0 (2026-11-30)
 
