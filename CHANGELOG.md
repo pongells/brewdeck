@@ -10,6 +10,11 @@ which changes only when a custom UI would need changes.
 
 ## Unreleased
 
+## v0.4.0 (2026-11-30)
+
+On the ESP32-P4 board, install it from the screen: Menu > About > Install (tap twice). On the ESP32-S3, by USB as
+before.
+
 On the screen:
 - ESP32-P4: other interfaces. Menu > Interface (a sixth menu row; the rows are a little lower) lists the interfaces of
   the newest release, Brewdeck's own and the UIs listed in `uis.json` (for now Ledger), each with a picture of its
