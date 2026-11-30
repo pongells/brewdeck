@@ -340,7 +340,7 @@ void build_wifi(lv_obj_t *m) {
   g_pw_txt = label(fr, "", F_ROW, COL_TEXT);
   lv_obj_add_event_cb(g_pw_txt, on_pw_key, LV_EVENT_KEY, NULL);
   box(fr, 0, 0, 2, 24, COL_GOLD, 0);           // the cursor
-  g_pw_eye = box(f, 696, 8, 40, 40, COL_WELL, 10);
+  g_pw_eye = box(f, 696, 8, 40, 40, COL_WELL, RAD_INNER);
   make_button(g_pw_eye, COL_CARD);
   lv_obj_set_ext_click_area(g_pw_eye, 4);          // 40 px drawn, 48 px to tap
   {

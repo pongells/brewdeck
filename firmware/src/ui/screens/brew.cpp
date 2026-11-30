@@ -538,13 +538,13 @@ void ui_shot(const bd_shot_point *s) {
   char b[24];
   snprintf(b, sizeof b, "%u:%02u", (unsigned)(s->t / 600), (unsigned)(s->t / 10 % 60));
   set_text(g_br_clock, b);
-  snprintf(b, sizeof b, "%u.%u", (unsigned)(s->w / 10), (unsigned)(s->w % 10));
+  fmt10(s->w, b, sizeof b);
   set_text(g_br_w, b);
-  snprintf(b, sizeof b, "%u.%u", (unsigned)(s->p / 10), (unsigned)(s->p % 10));
+  fmt10(s->p, b, sizeof b);
   set_text(g_br_p, b);
-  snprintf(b, sizeof b, "%u.%u", (unsigned)(s->f / 10), (unsigned)(s->f % 10));
+  fmt10(s->f, b, sizeof b);
   set_text(g_br_f, b);
-  snprintf(b, sizeof b, "%u.%u", (unsigned)(s->temp / 10), (unsigned)(s->temp % 10));
+  fmt10(s->temp, b, sizeof b);
   set_text(g_br_temp, b);
 }
 
@@ -634,9 +634,8 @@ void build_brew(lv_obj_t *scr) {
   lv_obj_set_style_radius(cl, RAD_CTRL, 0);
   lv_obj_set_style_bg_opa(cl, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(cl, COL_CARD, 0);
-  lv_obj_set_style_bg_color(cl, COL_CARD_PR, LV_STATE_PRESSED);
+  make_button(cl, COL_CARD_PR);
   lv_obj_align(cl, LV_ALIGN_TOP_RIGHT, -24, 26);
-  lv_obj_set_clickable(cl, true);
   lv_obj_add_event_cb(cl, on_rv_close, LV_EVENT_CLICKED, NULL);
   tag(cl, "action.close");
   label(cl, "Close", F_TEXT_B, COL_TEXT);

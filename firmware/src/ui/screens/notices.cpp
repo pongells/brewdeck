@@ -431,12 +431,9 @@ void ntc_release(const char *version) {
 
 // the banner (top layer), hidden until a notice comes
 void build_notif(void) {
-  g_nb = flex(lv_layer_top(), LV_FLEX_FLOW_ROW, 8);
+  g_nb = pill_row(lv_layer_top());
   tag(g_nb, "info.notice");
-  lv_obj_set_height(g_nb, 40);
   lv_obj_set_style_pad_hor(g_nb, 16, 0);
-  lv_obj_set_style_radius(g_nb, RAD_PILL, 0);
-  lv_obj_set_style_bg_opa(g_nb, LV_OPA_COVER, 0);
   lv_obj_set_style_border_width(g_nb, 1, 0);
   g_nb_dot = box(g_nb, 0, 0, 10, 10, COL_WARN, 5);
   g_nb_lbl = label(g_nb, "", F_TEXT_B, COL_WARN_TX);

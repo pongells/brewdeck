@@ -195,10 +195,9 @@ static void profiles_step(uint32_t ip, char *buf, size_t cap, const LiveData *d)
 }
 
 static void prev_publish(int state) {
-  xSemaphoreTake(g_net_mtx, portMAX_DELAY);
+  NetLock lk;
   g_prev_state = state;
   g_prev_seq++;
-  xSemaphoreGive(g_net_mtx);
 }
 
 // After a shot: find the previous shot of the same profile and load it. The newest stored shot must be newer than
@@ -285,11 +284,10 @@ static void prev_step(uint32_t ip, const LiveData *d) {
 // Shot history: the tapped shot (+ its profile, for the targets and the planned rest) and the next older stored shot of
 // the same profile. Only while idle; one answer for both.
 static void hist_publish(int st, int pst) {
-  xSemaphoreTake(g_net_mtx, portMAX_DELAY);
+  NetLock lk;
   g_hist_state = st;
   g_hist_prev_state = pst;
   g_hist_seq++;
-  xSemaphoreGive(g_net_mtx);
 }
 static void hist_step(uint32_t ip, const LiveData *d) {
   static WsShotIndex *ixp = NULL;
@@ -566,10 +564,9 @@ void net_select_profile(int id) {
 
 // ---- WebSocket hand-over (net_ws.h), called from the ws task ----
 bool net_machine_ip(uint32_t *ip) {
-  xSemaphoreTake(g_net_mtx, portMAX_DELAY);
+  NetLock lk;
   const bool ok = g_have_ip;
   if (ok) *ip = g_ip;
-  xSemaphoreGive(g_net_mtx);
   return ok;
 }
 void net_request_prev(const char *profile, int dur10) {
@@ -593,7 +590,7 @@ void net_request_hist(uint32_t id) {
 }
 
 int net_get_hist(bd_shot *shot, bd_profile_shape *shape, bd_shot *prev, int *prev_state, bool *changed) {
-  xSemaphoreTake(g_net_mtx, portMAX_DELAY);
+  NetLock lk;
   const int st = g_hist_state;
   *changed = g_hist_seq != g_hist_seen;
   *prev_state = g_hist_prev_state;
@@ -603,17 +600,15 @@ int net_get_hist(bd_shot *shot, bd_profile_shape *shape, bd_shot *prev, int *pre
     if (g_hist_prev_state == PREV_READY) memcpy(prev, g_hist_prev, sizeof *prev);
   }
   g_hist_seen = g_hist_seq;
-  xSemaphoreGive(g_net_mtx);
   return st;
 }
 
 int net_get_prev(bd_shot *out, bool *changed) {
-  xSemaphoreTake(g_net_mtx, portMAX_DELAY);
+  NetLock lk;
   const int st = g_prev_state;
   *changed = g_prev_seq != g_prev_seen;
   if (*changed && st == PREV_READY && g_prev && out) memcpy(out, g_prev, sizeof *out);
   g_prev_seen = g_prev_seq;
-  xSemaphoreGive(g_net_mtx);
   return st;
 }
 

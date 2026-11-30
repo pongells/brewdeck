@@ -55,7 +55,7 @@ static void build_list(void) {
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
     lv_obj_set_style_bg_color(row, l->p[i].active ? lv_color_hex(0x10293A) : CARD, 0);
     lv_obj_set_style_bg_color(row, lv_color_hex(0x2A2A2F), LV_STATE_PRESSED);
-    lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(row, true);
     lv_obj_add_event_cb(row, on_row, LV_EVENT_CLICKED, (void *)(intptr_t)l->p[i].id);
     lv_obj_t *t = text(row, &lv_font_montserrat_14, l->p[i].active ? ACCENT : TEXT, 14, 0, 320);
     lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_DOTS);
@@ -77,7 +77,7 @@ void bd_ui_init(void) {
   lv_obj_t *scr = lv_screen_active();
   lv_obj_set_style_bg_color(scr, BG, 0);
   lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
-  lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scrollable(scr, false);
   lv_label_set_text(text(scr, &lv_font_montserrat_20, TEXT, 24, 20, 0), "Minimal UI");
   g_link = text(scr, &lv_font_montserrat_14, MUTED, 24, 50, 360);
   g_temp = text(scr, &lv_font_montserrat_48, TEXT, 24, 84, 360);

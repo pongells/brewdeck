@@ -22,7 +22,7 @@ static lv_obj_t *box(lv_obj_t *p, int x, int y, int w, int h, lv_color_t c, int 
   lv_obj_set_style_bg_color(o, c, 0);
   lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
   lv_obj_set_style_radius(o, radius, 0);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(o, false);
   return o;
 }
 static lv_obj_t *label(lv_obj_t *p, const lv_font_t *f, lv_color_t c, const char *t) {
@@ -36,7 +36,7 @@ static void corner(lv_obj_t *scr, int x, int y, const char *name) {
   lv_obj_center(label(box(scr, x, y, CORNER_W, CORNER_H, CARD, 0), &lv_font_montserrat_20, GOLD, name));
 }
 static void clear_trail(void) {
-  for (int i = 0; i < DOTS; i++) lv_obj_add_flag(g_dot[i], LV_OBJ_FLAG_HIDDEN);
+  for (int i = 0; i < DOTS; i++) lv_obj_set_hidden(g_dot[i], true);
   g_next = 0;
   g_minx = g_miny = 32767;
   g_maxx = g_maxy = -1;
@@ -49,7 +49,7 @@ void bd_ui_init(void) {
   lv_obj_t *scr = lv_screen_active();
   lv_obj_set_style_bg_color(scr, BG, 0);
   lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
-  lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scrollable(scr, false);
   corner(scr, 0, 0, "TL");
   corner(scr, w - CORNER_W, 0, "TR");
   corner(scr, 0, h - CORNER_H, "BL");
@@ -79,7 +79,7 @@ void bd_ui_tick(uint32_t now) {
       if (!g_down) clear_trail();
     } else {
       lv_obj_set_pos(g_dot[g_next], x - DOT / 2, y - DOT / 2);
-      lv_obj_remove_flag(g_dot[g_next], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(g_dot[g_next], false);
       g_next = (g_next + 1) % DOTS;
     }
     if (x < g_minx) g_minx = x;

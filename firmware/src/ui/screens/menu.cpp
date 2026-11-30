@@ -11,7 +11,8 @@ lv_obj_t *g_menu_page[MENU_PAGES];
 int g_menu_cur = -1;           // the page shown, -1 = the menu list
 int g_menu_entry = -1;         // page opened straight from the offline screen: its Back returns there
 bool g_in_wifi_pages = false;  // menu open on Wi-Fi list / details / password / address: offline screen away
-static lv_obj_t *g_mrow_val[8];                    // value text of each main row
+enum { MR_HISTORY, MR_SCALE, MR_DISPLAY, MR_WIFI, MR_INTERFACE, MR_ABOUT, MR_N };   // the main rows, top to bottom
+static lv_obj_t *g_mrow_val[MR_N];                 // value text of each main row
 static lv_obj_t *g_info[MENU_PAGES][7];            // status page values: [page][row]
 static lv_obj_t *g_disp_val[2];                    // Display page: brightness, idle time
 // Display page toggles: [0] idle clock Still / Bouncing, [1] splash at start On / Off
@@ -320,10 +321,10 @@ static void build_interface_page(void) {
   lv_timer_create(on_pull_tick, 33, NULL);
   lv_obj_t *c = g_if_list = flex(pg, LV_FLEX_FLOW_COLUMN, 0);
   lv_obj_set_size(c, 752, 304);
-  lv_obj_add_flag(c, LV_OBJ_FLAG_SCROLLABLE);    // more interfaces than fit: the list scrolls
-  lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);     // pull down to check (rows pass their presses up)
-  lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLL_ELASTIC);      // no bounce of its own under the pull,
-  lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLL_CHAIN_VER);    // and nothing behind it scrolls instead
+  lv_obj_set_scrollable(c, true);    // more interfaces than fit: the list scrolls
+  lv_obj_set_clickable(c, true);     // pull down to check (rows pass their presses up)
+  lv_obj_set_scroll_elastic(c, false);      // no bounce of its own under the pull,
+  lv_obj_set_scroll_chain_ver(c, false);    // and nothing behind it scrolls instead
   lv_obj_add_event_cb(c, on_if_pull, LV_EVENT_ALL, NULL);
   tag(c, "list.interface");
   hairline(c, LV_BORDER_SIDE_TOP);
@@ -332,7 +333,7 @@ static void build_interface_page(void) {
     lv_obj_t *r = g_if_row[k] = box(c, 0, 0, 752, 112, COL_BG, 0);
     hairline(r, LV_BORDER_SIDE_BOTTOM);
     make_button(r, COL_CARD);
-    lv_obj_add_flag(r, LV_OBJ_FLAG_EVENT_BUBBLE);   // presses reach the list too (pull down to check)
+    lv_obj_set_event_bubble(r, true);   // presses reach the list too (pull down to check)
     lv_obj_add_event_cb(r, on_if_row, LV_EVENT_CLICKED, (void *)(intptr_t)k);
     if (k < 2) tag(r, ROW_TAG[k]);
     lv_obj_t *frame = box(r, 0, 8, TH_W, TH_H, COL_CARD, RAD_INNER);   // grey until the picture is there
@@ -340,7 +341,7 @@ static void build_interface_page(void) {
     lv_obj_set_style_border_width(frame, 1, 0);   // a dark interface on the dark page still has an edge
     lv_obj_set_style_border_color(frame, COL_BORDER, 0);
     lv_obj_set_style_border_post(frame, true, 0);
-    lv_obj_remove_flag(frame, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(frame, false);
     g_if_thumb[k] = lv_image_create(frame);
     lv_obj_set_pos(g_if_thumb[k], 0, 0);
     g_if_title[k] = label(r, "", F_ROW_B, COL_TEXT);
@@ -360,7 +361,7 @@ static void build_interface_page(void) {
   lv_obj_set_style_pad_top(g_if_empty, 16, 0);
   g_if_check = box(pg, 0, 0, 200, 52, COL_GOLD, RAD_CTRL);    // like the offline screen's main button
   lv_obj_align(g_if_check, LV_ALIGN_TOP_MID, 0, 72);           // under the message (centred)
-  make_button(g_if_check, lv_color_mix(COL_GOLD, COL_BG, 200));
+  make_button(g_if_check, COL_GOLD_PR);
   lv_obj_add_event_cb(g_if_check, on_if_check, LV_EVENT_CLICKED, NULL);
   tag(g_if_check, "action.interface_check");
   lv_obj_center(label(g_if_check, "Check now", F_TEXT_B, COL_BG));
@@ -475,13 +476,12 @@ static void menu_refresh(void) {
   char b[64];
   const bd_machine *d = &g_menu_live;
   const bool on = g_menu_link == BD_LINK_ONLINE;
-  // main rows (g_mrow_val = R[] in build_menu): 1 Scale, 2 Display, 4 Wi-Fi, 5 About, 6 Shot history, 7 Interface
-  set_text(g_mrow_val[1], !on ? "Unknown" : d->scale_type == BD_SCALE_PREDICTIVE ? "Predictive"
+  set_text(g_mrow_val[MR_SCALE], !on ? "Unknown" : d->scale_type == BD_SCALE_PREDICTIVE ? "Predictive"
                                        : d->scale_present ? "Connected" : "Not connected");
   if (g_idle_min) snprintf(b, sizeof b, "%d %%, dims after %d min", g_bright, g_idle_min);
   else snprintf(b, sizeof b, "%d %%, always on", g_bright);
-  set_text(g_mrow_val[2], b);
-  set_text(g_mrow_val[4], g_wifi_ssid[0] ? g_wifi_ssid : "Not connected");
+  set_text(g_mrow_val[MR_DISPLAY], b);
+  set_text(g_mrow_val[MR_WIFI], g_wifi_ssid[0] ? g_wifi_ssid : "Not connected");
   {
     // build date ("15 Nov 2026, ..." / "emulator 15 Nov 2026, ...") -> "Built 15 Nov"
     char mon[4] = "";
@@ -489,28 +489,28 @@ static void menu_refresh(void) {
     const char *bd = g_sys_txt[0];
     if (!strncmp(bd, "emulator ", 9)) bd += 9;
     const bool rel = g_rel_state == BD_RELEASE_AVAILABLE;
-    set_tc(g_mrow_val[5], rel ? COL_BLUE : COL_MUTED);
+    set_tc(g_mrow_val[MR_ABOUT], rel ? COL_BLUE : COL_MUTED);
     if (rel) snprintf(b, sizeof b, "Update available");
     else if (g_upd_known) snprintf(b, sizeof b, "Machine update available");
     else if (g_sys_ver[0]) snprintf(b, sizeof b, "%s", g_sys_ver);
     else if (sscanf(bd, "%d %3s", &day, mon) == 2 || sscanf(bd, "%3s %d", mon, &day) == 2)
       snprintf(b, sizeof b, "Built %d %s", day, mon);
     else snprintf(b, sizeof b, "Screen firmware");
-    set_text(g_mrow_val[5], b);
+    set_text(g_mrow_val[MR_ABOUT], b);
   }
   {                                               // Interface: the running one's title
     const bd_catalog *c = bd_ui_catalog();
     const char *t = "Brewdeck";
     for (int k = 0; k < c->n; k++) if (c->ui[k].current) t = c->ui[k].title;
-    set_text(g_mrow_val[7], t);
+    set_text(g_mrow_val[MR_INTERFACE], t);
   }
   if_refresh();
   if (g_hx_ok && g_hx->n > 0) {                   // newest stored shot
     char w[32];
     fmt_when(g_hx->e[0].ts, w, sizeof w);
     snprintf(b, sizeof b, "Latest %s", w);
-    set_text(g_mrow_val[6], b);
-  } else set_text(g_mrow_val[6], on ? "Loading..." : "Unknown");
+    set_text(g_mrow_val[MR_HISTORY], b);
+  } else set_text(g_mrow_val[MR_HISTORY], on ? "Loading..." : "Unknown");
   // Display
   snprintf(b, sizeof b, "%d %%", g_bright);
   set_text(g_disp_val[0], b);
@@ -681,26 +681,18 @@ static void disp_toggle_row(lv_obj_t *c, int t, const char *title, const char *a
   lv_obj_align(tg, LV_ALIGN_RIGHT_MID, 0, 0);
 }
 
-// a row: label left, value (+ chevron when it opens a page) right; bottom hairline
-static lv_obj_t *menu_row(lv_obj_t *col, const char *name, lv_obj_t **val, bool opens, bool grey) {
-  lv_obj_t *r = box(col, 0, 0, 356, 72, COL_BG, 0);
+// a main row (752 x 56): icon and name left, value and chevron right; bottom hairline
+static lv_obj_t *menu_row(lv_obj_t *col, const char *name, lv_obj_t **val) {
+  lv_obj_t *r = box(col, 0, 0, 752, 56, COL_BG, 0);
   hairline(r, LV_BORDER_SIDE_BOTTOM);
-  lv_obj_t *l = label(r, name, F_ROW, grey ? COL_OUTLINE : COL_TEXT);
+  lv_obj_t *l = label(r, name, F_ROW, COL_TEXT);
   lv_obj_align(l, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_t *right = flex(r, LV_FLEX_FLOW_ROW, 12);
   lv_obj_align(right, LV_ALIGN_RIGHT_MID, 0, 0);
-  *val = label(right, "", F_TEXT, grey ? COL_OUTLINE : COL_MUTED);
-  if (opens) {
-    icon_chevron_right(right, COL_MUTED);
-    make_button(r, COL_CARD);
-  }
+  *val = label(right, "", F_TEXT, COL_MUTED);
+  icon_chevron_right(right, COL_MUTED);
+  make_button(r, COL_CARD);
   return r;
-}
-static lv_obj_t *menu_column(lv_obj_t *p, int x) {
-  lv_obj_t *c = flex(p, LV_FLEX_FLOW_COLUMN, 0);
-  lv_obj_set_pos(c, x, 0);
-  hairline(c, LV_BORDER_SIDE_TOP);
-  return c;
 }
 static lv_obj_t *small_btn(lv_obj_t *p, bool plus, int k) {
   lv_obj_t *b = box(p, 0, 0, 52, 52, COL_CARD, RAD_CTRL);
@@ -708,11 +700,8 @@ static lv_obj_t *small_btn(lv_obj_t *p, bool plus, int k) {
   stepper_part(b);                                // part of a stepper card (like Ready's)
   lv_obj_t *w = flex(b, LV_FLEX_FLOW_ROW, 0);
   lv_obj_center(w);
-  static const lv_point_t h[] = {{3, 10}, {17, 10}};
-  static const lv_point_t v[] = {{10, 3}, {10, 17}};
-  lv_obj_t *ic = icon_box(w, 20, 20);
-  line(ic, h, 2, 2, COL_TEXT);
-  if (plus) line(ic, v, 2, 2, COL_TEXT);
+  if (plus) icon_plus(w, COL_TEXT);                // the same -/+ as Ready's steppers
+  else icon_minus(w, COL_TEXT);
   lv_obj_add_event_cb(b, on_disp_step, LV_EVENT_CLICKED, (void *)(intptr_t)k);
   return b;
 }
@@ -739,26 +728,21 @@ void build_menu(lv_obj_t *scr) {
   icon_close(cw, COL_TEXT);
   lv_obj_add_event_cb(cl, on_menu_close, LV_EVENT_CLICKED, NULL);
 
-  // main list: one full-width column, a blue line icon per row; page index per row, -1 = no page
+  // main list: one full-width column of the rows that open a page, a blue line icon each; the web-UI-only items
+  // (editing profiles, maintenance) are one line at the bottom
   g_menu_main = box(g_menu, 24, 96, 752, 360, COL_BG, 0);   // lists start at 96
   tag(g_menu_main, "screen.menu");
-  // R[] also has the web-UI-only rows (0, 3), not shown; its indexes are g_mrow_val's
-  static const struct { const char *name; int page; bool grey; } R[8] = {
-    {"Edit profile", -1, true}, {"Scale", MP_SCALE, false}, {"Display", MP_DISPLAY, false},
-    {"Maintenance", -1, true}, {"Wi-Fi", MP_WIFI, false}, {"About", MP_ABOUT, false},
-    {"Shot history", MP_HISTORY, false}, {"Interface", MP_INTERFACE, false}};
-  // only the rows that open something; the web-UI-only items are one line at the bottom
-  static const int ORDER[6] = {6, 1, 2, 4, 7, 5};   // Shot history, Scale, Display, Wi-Fi, Interface, About
-  static const int ICON[6] = {IC_HISTORY, IC_SCALE, IC_DISPLAY, IC_WIFI, IC_INTERFACE, IC_ABOUT};
-  lv_obj_t *col = menu_column(g_menu_main, 0);
-  for (int j = 0; j < 6; j++) {
-    const int i = ORDER[j];
-    lv_obj_t *r = menu_row(col, R[i].name, &g_mrow_val[i], R[i].page >= 0, R[i].grey);
-    lv_obj_set_size(r, 752, 56);                  // six rows above the note
-    lv_obj_t *ic = line_icon(r, ICON[j], 24, COL_BLUE);
+  static const struct { const char *name; int page, icon; } R[MR_N] = {
+    {"Shot history", MP_HISTORY, IC_HISTORY}, {"Scale", MP_SCALE, IC_SCALE}, {"Display", MP_DISPLAY, IC_DISPLAY},
+    {"Wi-Fi", MP_WIFI, IC_WIFI}, {"Interface", MP_INTERFACE, IC_INTERFACE}, {"About", MP_ABOUT, IC_ABOUT}};
+  lv_obj_t *col = flex(g_menu_main, LV_FLEX_FLOW_COLUMN, 0);
+  hairline(col, LV_BORDER_SIDE_TOP);
+  for (int i = 0; i < MR_N; i++) {
+    lv_obj_t *r = menu_row(col, R[i].name, &g_mrow_val[i]);
+    lv_obj_t *ic = line_icon(r, R[i].icon, 24, COL_BLUE);
     lv_obj_align(ic, LV_ALIGN_LEFT_MID, 0, 0);
     lv_obj_align(lv_obj_get_child(r, 0), LV_ALIGN_LEFT_MID, 40, 0);   // the name, after the icon
-    if (R[i].page >= 0) lv_obj_add_event_cb(r, on_menu_row, LV_EVENT_CLICKED, (void *)(intptr_t)R[i].page);
+    lv_obj_add_event_cb(r, on_menu_row, LV_EVENT_CLICKED, (void *)(intptr_t)R[i].page);
     if (R[i].page == MP_WIFI) tag(r, "action.wifi_settings");
     if (R[i].page == MP_INTERFACE) tag(r, "action.interface");
   }

@@ -18,6 +18,8 @@ On the screen:
   interface is installed: start as usual, start the previous firmware (named, e.g. "Ledger v0.4.0"), or (ESP32-P4)
   install the newest Brewdeck over Wi-Fi. Before, the hold started the previous firmware blindly, which after two
   installs of other interfaces was not Brewdeck any more.
+- Small consistency fixes: every gold button has the same pressed shade, the Display page's -/+ match Ready's, and
+  two buttons have the theme's corner radius.
 
 ## v0.4.0 (2026-11-30)
 

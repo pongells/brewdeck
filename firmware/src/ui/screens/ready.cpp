@@ -481,15 +481,12 @@ static void ready_header(lv_obj_t *scr) {
   lv_obj_set_pos(hl, 24, 24);
   lv_obj_set_height(hl, 52);
 
-  lv_obj_t *pill = flex(hl, LV_FLEX_FLOW_ROW, 8);
+  lv_obj_t *pill = pill_row(hl);
   g_pill = pill;
   tag(pill, "value.state");
-  lv_obj_set_height(pill, 40);
   lv_obj_set_style_pad_left(pill, 16, 0);
   lv_obj_set_style_pad_right(pill, 16, 0);
   lv_obj_set_style_bg_color(pill, COL_PILL_BG, 0);
-  lv_obj_set_style_bg_opa(pill, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(pill, RAD_PILL, 0);
   g_pill_dot = box(pill, 0, 0, 10, 10, COL_GREEN, 5);
   g_pill_lbl = label(pill, "Ready", F_TEXT_B, COL_PILL_TX);
 
@@ -615,14 +612,11 @@ static void ready_preview(lv_obj_t *scr) {
 // footer, left to right: [pressure] [scale] [water] (plain unless orange, foot_pill; put in that order with
 // lv_obj_move_to_index), [Flush] on the right
 static void footer_water(lv_obj_t *fl) {
-  lv_obj_t *tank = flex(fl, LV_FLEX_FLOW_ROW, 8);
+  lv_obj_t *tank = pill_row(fl);
   g_tank = tank;
-  lv_obj_set_height(tank, 40);
   lv_obj_set_style_pad_left(tank, 10, 0);
   lv_obj_set_style_pad_right(tank, 12, 0);
   lv_obj_set_style_bg_color(tank, COL_WARN_BG, 0);
-  lv_obj_set_style_bg_opa(tank, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(tank, RAD_PILL, 0);
   g_tank_fill = icon_tank(tank, 18, COL_WARN);
   g_tank_lbl = label(tank, "Refill", F_TEXT, COL_WARN_TX);
   lv_obj_t *pct = label(tank, "18%", F_TEXT_B, COL_WARN_TX);
@@ -634,22 +628,17 @@ static void footer_water(lv_obj_t *fl) {
 static void footer_scale(lv_obj_t *fl) {
   // scale pill, styled like the water pill: [type icon] Scale 101.9 g / orange "No scale" / "Predictive" (type and
   // presence from the core)
-  lv_obj_t *sc = flex(fl, LV_FLEX_FLOW_ROW, 8);
-  lv_obj_set_height(sc, 40);
+  lv_obj_t *sc = pill_row(fl);
   lv_obj_set_style_pad_left(sc, 12, 0);
   lv_obj_set_style_pad_right(sc, 14, 0);
   lv_obj_set_style_bg_color(sc, COL_CARD, 0);
-  lv_obj_set_style_bg_opa(sc, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(sc, RAD_PILL, 0);
   // one icon per scale type, all 14x20 in the same slot: Bluetooth rune, a scale (wired load cells, or type
   // unknown), "approximately" waves for predictive (weight estimated from the pump flow, no scale)
   static const lv_point_t BT_PTS[] = {{2, 5}, {12, 14}, {7, 19}, {7, 1}, {12, 6}, {2, 15}};
   static const lv_point_t HW_PTS[] = {{1, 6}, {13, 6}, {7, 6}, {7, 10}, {3, 10}, {2, 18}, {12, 18}, {11, 10}, {7, 10}};
   static const lv_point_t PR1_PTS[] = {{1, 8}, {4, 6}, {7, 8}, {10, 10}, {13, 8}};
   static const lv_point_t PR2_PTS[] = {{1, 13}, {4, 11}, {7, 13}, {10, 15}, {13, 13}};
-  lv_obj_t *slot = lv_obj_create(sc);
-  lv_obj_remove_style_all(slot);
-  lv_obj_set_size(slot, 14, 20);
+  lv_obj_t *slot = icon_box(sc, 14, 20);
   g_sc_ic[0] = line(slot, BT_PTS, 6, 2, COL_OUTLINE);
   g_sc_ic[1] = line(slot, HW_PTS, 9, 2, COL_OUTLINE);
   g_sc_ic[2] = line(slot, PR1_PTS, 5, 2, COL_OUTLINE);
@@ -667,18 +656,13 @@ static void footer_scale(lv_obj_t *fl) {
 static void footer_pressure(lv_obj_t *fl) {
   // pressure pill: always the current pressure, styled like the scale pill; orange like "Refill" while idle in HOME
   // with residual pressure (g_press_warn)
-  lv_obj_t *pp = g_pr_pill = flex(fl, LV_FLEX_FLOW_ROW, 8);
-  lv_obj_set_height(pp, 40);
+  lv_obj_t *pp = g_pr_pill = pill_row(fl);
   lv_obj_set_style_pad_left(pp, 12, 0);
   lv_obj_set_style_pad_right(pp, 14, 0);
   lv_obj_set_style_bg_color(pp, COL_CARD, 0);
-  lv_obj_set_style_bg_opa(pp, LV_OPA_COVER, 0);
-  lv_obj_set_style_radius(pp, RAD_PILL, 0);
   static const lv_point_t ARC[] = {{1, 15}, {2, 11}, {5, 8}, {9, 7}, {13, 8}, {16, 11}, {17, 15}};
   static const lv_point_t NEEDLE[] = {{9, 15}, {13, 10}};
-  lv_obj_t *slot = lv_obj_create(pp);
-  lv_obj_remove_style_all(slot);
-  lv_obj_set_size(slot, 18, 20);
+  lv_obj_t *slot = icon_box(pp, 18, 20);
   g_pr_ic[0] = line(slot, ARC, 7, 2, COL_OUTLINE);
   g_pr_ic[1] = line(slot, NEEDLE, 2, 2, COL_OUTLINE);
   g_pr_name = label(pp, "Pressure", F_TEXT, COL_OUTLINE);

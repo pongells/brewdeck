@@ -293,7 +293,7 @@ void build_offline(lv_obj_t *scr) {
   lv_obj_align(row, LV_ALIGN_TOP_MID, 0, 328);
   for (int i = 0; i < 2; i++) {
     g_off_btn[i] = box(row, 0, 0, 200, 52, i == 0 ? COL_GOLD : COL_CARD, RAD_CTRL);
-    make_button(g_off_btn[i], i == 0 ? lv_color_mix(COL_GOLD, COL_BG, 200) : COL_CARD_PR);
+    make_button(g_off_btn[i], i == 0 ? COL_GOLD_PR : COL_CARD_PR);
     g_off_btn_l[i] = label(g_off_btn[i], "", F_TEXT_B, i == 0 ? COL_BG : COL_TEXT);
     lv_obj_center(g_off_btn_l[i]);
     lv_obj_add_event_cb(g_off_btn[i], on_off_btn, LV_EVENT_CLICKED, (void *)(intptr_t)i);

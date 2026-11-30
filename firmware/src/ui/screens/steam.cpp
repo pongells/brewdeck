@@ -81,10 +81,8 @@ static void st_draw(lv_event_t *e) {
   const int ox = a.x1, oy = a.y1, x0 = ox, x1 = ox + ST_CW, base = oy + ST_BASE, top = oy + ST_TOP;
   const StScale sc = st_scale();
   const lv_area_t *clip = &ctx->_clip_area;
-  lv_draw_line_dsc_t l;
+  lv_draw_line_dsc_t l;                            // the set point's dashed line (below)
   lv_draw_line_dsc_init(&l);
-  l.color = COL_LINE;
-  l.width = 1;
   // the set point's label (right end, 22 px above its line): a grid label next to it is left out
   const int set_y = g_st_set_deg > 0 && g_st_n ? ST_Y(g_st_set_deg * 10) : -100;
   const int pmax = sc.pmax;
@@ -97,8 +95,8 @@ static void st_draw(lv_event_t *e) {
     snprintf(t, sizeof t, "%d bar", b);
     ch_text_c(ctx, x1, y - 17, t, LV_TEXT_ALIGN_RIGHT, COL_AXIS);
   }
-  lv_point_t p1 = {(int32_t)x0, (int32_t)base}, p2 = {(int32_t)x1, (int32_t)base};
-  dl(ctx, &l, &p1, &p2);
+  ch_hline(ctx, x0, x1, base, COL_LINE);           // the baseline
+  lv_point_t p1, p2;
   axis_time(ctx, x0, x1 - x0, base + 4, sc.span, sc.span <= 120 ? 30 : 60, g_st_from);
   if (!g_st_n) return;
   if (g_st_set_deg > 0) {                           // set point: dashed, labelled once at its right end

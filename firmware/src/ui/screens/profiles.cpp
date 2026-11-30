@@ -400,7 +400,7 @@ static void add_row(lv_obj_t *list, const bd_profile *p) {
   }
   // Restore (an edited profile: opens the panel with its original values), else the active profile's check
   if (prof_edited(p)) {
-    lv_obj_t *bt = box(row, 0, 0, PK_ACT_W, 36, COL_CARD, 12);
+    lv_obj_t *bt = box(row, 0, 0, PK_ACT_W, 36, COL_CARD, RAD_CTRL);
     make_button(bt, COL_CARD_PR);
     lv_obj_align(bt, LV_ALIGN_LEFT_MID, PK_ACT_X - 12, 0);
     lv_obj_center(label(bt, "Restore", F_TEXT_B, COL_TEXT));

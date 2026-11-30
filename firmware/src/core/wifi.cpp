@@ -174,11 +174,19 @@ static char g_join_ssid[33], g_join_pass[65];
 static int g_join_state = BD_JOIN_IDLE;
 static uint32_t g_join_seq = 0, g_join_seen = 0;
 static bool g_ever_joined = false;        // joined at least once since boot
-static int wifi_why(uint8_t r) {                   // ESP-IDF wifi_err_reason_t
-  if (r == 201 || (r >= 210 && r <= 212)) return BD_WHY_WIFI_NO_AP;           // network not seen
-  // auth expired / handshake / auth fail: the password, unless it already worked since boot (a router that blocks or
-  // drops the screen answers with the same codes)
-  if ((r == 2 || r == 15 || r == 202 || r == 204) && !g_ever_joined) return BD_WHY_WIFI_AUTH;
+// disconnect reasons (ESP-IDF wifi_err_reason_t) that say the network was not seen
+static bool reason_no_ap(uint8_t r) {
+  return r == WIFI_REASON_NO_AP_FOUND || r == WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY ||
+         r == WIFI_REASON_NO_AP_FOUND_IN_AUTHMODE_THRESHOLD || r == WIFI_REASON_NO_AP_FOUND_IN_RSSI_THRESHOLD;
+}
+// ... that the handshake failed: a refused password (or a router that blocks or drops the screen: same codes)
+static bool reason_refused(uint8_t r) {
+  return r == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || r == WIFI_REASON_AUTH_FAIL || r == WIFI_REASON_HANDSHAKE_TIMEOUT;
+}
+static int wifi_why(uint8_t r) {
+  if (reason_no_ap(r)) return BD_WHY_WIFI_NO_AP;
+  // the password, unless it already worked since boot
+  if ((r == WIFI_REASON_AUTH_EXPIRE || reason_refused(r)) && !g_ever_joined) return BD_WHY_WIFI_AUTH;
   return BD_WHY_WIFI_OTHER;
 }
 bool wifi_down_why(int *why) {
@@ -196,10 +204,9 @@ static void wifi_scan_step(void) {
     if (!scan_begin(300)) {
       Log.println("wifi: scan failed to start");
     } else {
-      xSemaphoreTake(g_net_mtx, portMAX_DELAY);
+      NetLock lk;
       g_scanning = true;
       g_nets_seq++;
-      xSemaphoreGive(g_net_mtx);
     }
   }
   if (!g_scanning) return;
@@ -237,10 +244,9 @@ static void wifi_scan_step(void) {
 }
 
 static void join_publish(int st) {
-  xSemaphoreTake(g_net_mtx, portMAX_DELAY);
+  NetLock lk;
   g_join_state = st;
   g_join_seq++;
-  xSemaphoreGive(g_net_mtx);
 }
 // ---- roaming between the access points of one network (mesh) -------------------------------------------------
 // The ESP32 picks an AP only when it joins and never roams: after some boots it sat on a far AP (-65..-70 dBm, the
@@ -407,8 +413,7 @@ static bool wifi_join_step(void) {
   while (clock_ms() - t0 < 20000) {
     drop_step();
     if (sta_up()) { ok = true; break; }
-    const uint8_t r = g_disc_reason;               // 15 4-way handshake timeout, 202 auth fail, 204 handshake timeout
-    if (clock_ms() - t0 > 4000 && (r == 15 || r == 202 || r == 204)) break;
+    if (clock_ms() - t0 > 4000 && reason_refused(g_disc_reason)) break;
     wifi_info_step();                                // this loop holds the network task for up to 20 s
     wait_ms(200);
   }
@@ -697,9 +702,8 @@ bool net_wifi_up(int8_t *rssi) {
 }
 
 bool wifi_screen_ip(char *out, size_t cap) {
-  xSemaphoreTake(g_net_mtx, portMAX_DELAY);
+  NetLock lk;
   const bool up = g_winfo.up;
   snprintf(out, cap, "%s", up ? g_winfo.ip : "");
-  xSemaphoreGive(g_net_mtx);
   return up;
 }

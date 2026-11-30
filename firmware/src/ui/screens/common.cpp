@@ -60,11 +60,7 @@ void digit_dot(lv_obj_t *row, const lv_font_t *f, lv_color_t c, int d) {
   lv_font_glyph_dsc_t g;
   lv_font_get_glyph_dsc(f, &g, '0', 0);
   const int h = lv_font_get_line_height(f), mid = h - f->base_line - (g.ofs_y + g.box_h / 2);
-  lv_obj_t *o = lv_obj_create(row);
-  lv_obj_remove_style_all(o);
-  lv_obj_set_scrollable(o, false);
-  lv_obj_set_clickable(o, false);
-  lv_obj_set_size(o, d, h);
+  lv_obj_t *o = icon_box(row, d, h);
   box(o, 0, mid - d / 2, d, d, c, d / 2);
 }
 
@@ -107,11 +103,7 @@ static void logo_draw(lv_event_t *e) {
   }
 }
 lv_obj_t *logo(lv_obj_t *p, int size) {
-  lv_obj_t *o = lv_obj_create(p);
-  lv_obj_remove_style_all(o);
-  lv_obj_set_scrollable(o, false);
-  lv_obj_set_clickable(o, false);
-  lv_obj_set_size(o, size, size);
+  lv_obj_t *o = icon_box(p, size, size);
   lv_obj_add_event_cb(o, logo_draw, LV_EVENT_DRAW_MAIN, NULL);
   return o;
 }
@@ -207,11 +199,7 @@ static void icon_draw(lv_event_t *e) {
   }
 }
 lv_obj_t *line_icon(lv_obj_t *p, int kind, int size, lv_color_t col) {
-  lv_obj_t *o = lv_obj_create(p);
-  lv_obj_remove_style_all(o);
-  lv_obj_set_scrollable(o, false);
-  lv_obj_set_clickable(o, false);
-  lv_obj_set_size(o, size, size);
+  lv_obj_t *o = icon_box(p, size, size);
   lv_obj_set_style_line_color(o, col, 0);
   lv_obj_add_event_cb(o, icon_draw, LV_EVENT_DRAW_MAIN, (void *)(intptr_t)kind);
   return o;
@@ -456,7 +444,6 @@ int today_key(void) {
   localtime_r(&now, &c);
   return now > (time_t)CLOCK_SET_TS ? c.tm_year * 400 + c.tm_yday : -1;
 }
-// a pill-shaped row (round ends, filled): the state pills of the brewing, review and steam headers, steam's Refill
 lv_obj_t *tag_marker(lv_obj_t *p, const char *t) {
   lv_obj_t *m = lv_obj_create(p);
   lv_obj_remove_style_all(m);
@@ -476,6 +463,8 @@ void tag_markers_show(lv_obj_t *p, bool on) {
   }
 }
 
+// a pill-shaped row (round ends, filled): Ready's state pill and footer, the notice banner, the state pills of the
+// brewing, review and steam headers, steam's Refill
 lv_obj_t *pill_row(lv_obj_t *p) {
   lv_obj_t *r = flex(p, LV_FLEX_FLOW_ROW, 8);
   lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
