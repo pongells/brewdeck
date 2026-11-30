@@ -13,6 +13,7 @@ const bd_catalog *bd_ui_catalog(void) { static bd_catalog c; return &c; }
 bd_result bd_ui_install(const char *) { return BD_ERR_UNKNOWN_ID; }
 const bd_picture *bd_ui_preview(const char *) { return NULL; }
 void update_begin(const char *) {}
+bool update_here(void) { return false; }
 void update_tick(uint32_t) {}
 #ifdef BREWDECK_DEBUG_HTTP
 void update_set_base(const char *) {}
@@ -478,6 +479,7 @@ static void start(bool install) {
   }
 }
 
+bool update_here(void) { return true; }
 void update_begin(const char *running_version) {
   snprintf(g_running, sizeof g_running, "%s", running_version ? running_version : "");
   g_next_check = clock_ms() + FIRST_CHECK_MS;

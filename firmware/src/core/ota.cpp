@@ -5,11 +5,13 @@
 #include <string.h>
 #include "ota.h"
 #include "brewdeck_core.h"
+#include "kv.h"
 #include "net.h"
 #include "systime.h"
 #include "tlog.h"
 
 static const uint32_t KEEP_AFTER_MS = 60000, STALL_MS = 20000, WIFI_WITHIN_MS = 180000;
+static void slot_note(const esp_partition_t *p, const char *title, const char *version);   // below
 
 // A new image stays "pending verify" until watch() marks it good (ESP-IDF never does by itself); restarted before that,
 // the bootloader goes back to the previous one.
@@ -183,10 +185,66 @@ bool ota_finish(char *msg, size_t cap) {
     return false;
   }
   up_set(BD_UPDATE_INSTALLED, g_w.len, g_w.len);
+  if (g_up.title[0]) slot_note(g_w.part, g_up.title, g_up.version);   // for the start-up options
   snprintf(msg, cap, "installed into %s (%u bytes in %.1f s: flash %.1f s, image check %.1f s); restarting, kept if "
            "it runs properly for 60 s\n", g_w.part->label, (unsigned)g_w.len, (clock_ms() - g_w.t0) / 1000.0f,
            g_w.flash_us / 1e6f, check_ms / 1000.0f);
   Log.printf("ota: %s", msg);
+  return true;
+}
+
+// ---- what each app slot holds (the start-up options name the previous firmware) --------------------------------
+// NVS "core" / "slot_<label>" = "<title>|<version>|<elf>": written by a firmware when it starts (its own slot) and by
+// an install (the slot it wrote); <elf> = the first 8 bytes of the image's ELF SHA-256 (app description), so a record
+// left from an image that was replaced since (a USB flash, an older firmware's update) is not believed.
+static void elf_hex(const esp_app_desc_t *d, char out[17]) {
+  for (int i = 0; i < 8; i++) snprintf(out + 2 * i, 3, "%02x", d->app_elf_sha256[i]);
+}
+static void slot_note(const esp_partition_t *p, const char *title, const char *version) {
+  esp_app_desc_t d;
+  if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK) return;
+  char key[16], elf[17], val[80];
+  snprintf(key, sizeof key, "slot_%s", p->label);
+  elf_hex(&d, elf);
+  snprintf(val, sizeof val, "%s|%s|%s", title, version, elf);
+  char old[80];
+  if (kv_get_str("core", key, old, sizeof old) && !strcmp(old, val)) return;   // unchanged: no flash write
+  kv_set_str("core", key, val);
+}
+const char *ota_ui_title(const char *name) {   // a UI's name as people read it: "screen" is Brewdeck's own
+  static char t[24];
+  if (!strcmp(name, "screen")) return "Brewdeck";
+  snprintf(t, sizeof t, "%s", name);
+  if (t[0] >= 'a' && t[0] <= 'z') t[0] = (char)(t[0] - 'a' + 'A');
+  return t;
+}
+void ota_note_running(const char *version) {
+  slot_note(esp_ota_get_running_partition(), ota_ui_title(BD_UI.name), version);
+}
+bool ota_other_slot(char *out, size_t cap) {
+  const esp_partition_t *o = esp_ota_get_next_update_partition(NULL);
+  esp_app_desc_t d;
+  esp_ota_img_states_t st = ESP_OTA_IMG_UNDEFINED;
+  if (o) esp_ota_get_state_partition(o, &st);
+  if (!o || esp_ota_get_partition_description(o, &d) != ESP_OK || st == ESP_OTA_IMG_INVALID ||
+      st == ESP_OTA_IMG_ABORTED) {
+    if (cap) out[0] = 0;
+    return false;
+  }
+  char key[16], val[80], elf[17];
+  snprintf(key, sizeof key, "slot_%s", o->label);
+  elf_hex(&d, elf);
+  char *t = val, *v = NULL, *e = NULL;
+  if (kv_get_str("core", key, val, sizeof val) && (v = strchr(val, '|')) && (e = strchr(v + 1, '|'))) {
+    *v++ = 0;
+    *e++ = 0;
+    if (!strcmp(e, elf)) {
+      snprintf(out, cap, "%s %s", t, v);
+      return true;
+    }
+  }
+  // not recorded (installed by an older firmware or by USB): its version and build date ("Nov 30 2026")
+  snprintf(out, cap, "%s, built %.6s %s", d.version, d.date, d.date + 7);
   return true;
 }
 
@@ -201,42 +259,6 @@ const char *ota_slot(void) {
   snprintf(b, sizeof b, "%s (%s)", esp_ota_get_running_partition()->label,
            st == ESP_OTA_IMG_PENDING_VERIFY ? "new, on trial" : st == ESP_OTA_IMG_VALID ? "kept" : "flashed by USB");
   return b;
-}
-
-void ota_recovery_check(void) {
-  int x, y;
-  if (!bd_touch_read(&x, &y)) return;
-  Log.println("ota: the screen is pressed at start: hold 5 s to start the previous firmware");
-  const uint32_t t0 = clock_ms();
-  uint32_t last = t0;
-  while (clock_ms() - t0 < 5000) {
-    wait_ms(50);
-    if (bd_touch_read(&x, &y)) last = clock_ms();
-    else if (clock_ms() - last > 300) {   // let go (short gaps are the touch controller's, not the finger's)
-      Log.println("ota: released, starting as usual");
-      return;
-    }
-  }
-  const esp_partition_t *other = esp_ota_get_next_update_partition(NULL);
-  esp_app_desc_t d;
-  esp_ota_img_states_t st = ESP_OTA_IMG_UNDEFINED;
-  const bool app = other && esp_ota_get_partition_description(other, &d) == ESP_OK;
-  if (other) esp_ota_get_state_partition(other, &st);
-  if (!app || st == ESP_OTA_IMG_INVALID || st == ESP_OTA_IMG_ABORTED) {
-    Log.println("ota: no other firmware to start (only one was ever installed): starting as usual");
-    for (int i = 0; i < 2; i++) { bd_set_backlight(0); wait_ms(150); bd_set_backlight(100); wait_ms(150); }
-    return;
-  }
-  Log.printf("ota: held 5 s: starting the firmware in %s (%s, built %s %s)\n", other->label, d.version, d.date, d.time);
-  bd_set_backlight(0);   // one blink: taken
-  wait_ms(300);
-  bd_set_backlight(100);
-  if (esp_ota_set_boot_partition(other) != ESP_OK) {
-    Log.println("ota: could not select it: starting as usual");
-    return;
-  }
-  wait_ms(500);
-  esp_restart();
 }
 
 static volatile uint32_t g_loop_ms = 0;

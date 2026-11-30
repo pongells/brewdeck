@@ -6,6 +6,7 @@ firmware/include/update_test_key.h
 sim/lvgl/
 sim/obj/
 sim/render
+sim/render_recovery
 sim/emu
 sim/obj-emu/
 sim/web/obj/

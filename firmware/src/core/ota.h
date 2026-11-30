@@ -26,9 +26,12 @@ bool ota_machine_busy(char *why, size_t cap);   // a shot, steam, hot water or a
 bool ota_on_trial(void);                        // the running firmware is new and not kept yet (no update then)
 void ota_restart(void);         // after INSTALLED: gives the page and the log a moment, then restarts
 void ota_begin(void);           // at boot: keeps or rolls back a new image (see above)
-// At start, before the UI: a press held for 5 s boots the other app slot (the previous firmware or interface), so an
-// interface without a way back can always be left. Only waits when the screen is already pressed.
-void ota_recovery_check(void);
+// What each app slot holds, for the start-up options (recovery.h): a firmware notes its own slot when it starts and
+// an install notes the slot it wrote.
+void ota_note_running(const char *version);       // at start: this firmware's interface and version
+bool ota_other_slot(char *out, size_t cap);       // the other slot as "Ledger v0.4.0" (or its version and build
+                                                  // date when not noted); false = no usable firmware there
+const char *ota_ui_title(const char *name);       // a UI name as shown: "screen" -> "Brewdeck", "ledger" -> "Ledger"
 void ota_loop_alive(void);      // every UI loop pass: the trial's "UI loop alive"
 const char *ota_slot(void);     // "app0 (kept)", "app1 (on trial)", ... for GET /heap
 // The UI loop: true (and ev filled) when the update page should change (BD_EV_UPDATE; progress at most every 250 ms)

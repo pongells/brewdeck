@@ -32,6 +32,8 @@ jobs:
       - run: pip install pillow
       - name: Render every screen with the real UI code
         run: sim/build-render.sh && sim/render sim/out && python3 sim/topng.py sim/out
+      - name: Render the core's start-up options
+        run: sim/build-render-recovery.sh
       - name: Build the emulator
         run: sim/build-emu.sh
       - name: Build the emulator with the example UI (src/ui_minimal uses only the core API)

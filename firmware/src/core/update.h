@@ -6,6 +6,7 @@
 // on trial (rolled back if it does not run properly). Checks and downloads run in a short-lived task of their own.
 #include <stdint.h>
 
+bool update_here(void);                           // this board installs releases over Wi-Fi (not the S3)
 void update_begin(const char *running_version);   // once, at start (the version built into this firmware)
 void update_tick(uint32_t now_ms);                // every UI loop pass: starts a check or a download when due
 

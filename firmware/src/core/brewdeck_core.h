@@ -243,8 +243,8 @@ bd_result         bd_release_install(void);
 // interfaces (BD_HAS_UI_CATALOG): the UIs a release offers on this chip, from the same check (Brewdeck's own is
 // "screen"; the others are the UIs listed in Brewdeck's uis.json, built and signed by its release workflow). Installing
 // one replaces the whole firmware (same core, that UI) like a release install; its settings are its own, Wi-Fi and the
-// machine address are kept. If a UI offers no way back, holding the screen for 5 s while it starts boots the previous
-// firmware. n = 0 until a check answered (or on a board without updates over Wi-Fi).
+// machine address are kept. If a UI offers no way back, holding the screen for 5 s while it starts shows the core's own
+// start-up options: the previous firmware, or the newest Brewdeck installed over Wi-Fi. n = 0 until a check answered (or on a board without updates over Wi-Fi).
 #define BD_MAX_UIS 8
 typedef struct {
   char     name[16];              // its BD_UI name
