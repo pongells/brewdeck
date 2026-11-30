@@ -9,8 +9,15 @@ tap_tag action.interface
 expect_visible screen.interface 2000
 if_shown action.interface_check : shot X9: no list yet
 if_shown action.interface_check : tap_tag action.interface_check
-wait 300
+wait 2500
 if_hidden row.interface.0 : machine catalog on
+# pulling the list down may check too (Brewdeck: on release once pulled far enough; no row opens)
+machine catalog off
+wait 300
+drag 400 160 400 400 500
+wait 3000
+if_hidden row.interface.0 : machine catalog on
+expect_hidden screen.interface_detail 500
 expect_touch_targets 48
 shot X9: the interfaces
 tap_tag row.interface.1

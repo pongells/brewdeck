@@ -134,7 +134,9 @@ static void if_forget_previews(void) {           // another release: other pictu
   }
   ifd_show_pic();
 }
+static bool g_pull_moved;                        // this press is a drag: no row opens (pull down to check)
 static void on_if_row(lv_event_t *e) {
+  if (g_pull_moved) return;                       // a drag (pull down), not a tap
   g_if_sel = (int)(intptr_t)lv_event_get_user_data(e);
   g_ifd_armed = 0;
   const bd_catalog *c = bd_ui_catalog();
@@ -167,6 +169,102 @@ static void on_if_check(lv_event_t *e) {
   (void)e;
   bd_release_check();                            // the state goes to CHECKING, which hides the button
   bd_log("ui: release check from the Interface page");
+}
+// pull down to check (the list at its top), as on phones: the list follows the finger with growing resistance over a
+// spinner whose arc grows; let go past PULL_ARM px and the list holds there with the arc spinning until the check has
+// answered (at least PULL_MIN_MS), then slides back; let go earlier and it slides back at once. A pull never opens a row.
+enum { PS_IDLE, PS_PULL, PS_CHECK, PS_BACK };
+static const int PULL_ARM = 56, PULL_ROOM = 140, PULL_K = 160, SPIN_D = 28;
+static const uint32_t PULL_MIN_MS = 600, PULL_NO_START_MS = 1500, PULL_MAX_MS = 35000, PULL_BACK_MS = 220;
+static lv_obj_t *g_if_list, *g_if_spin;
+static lv_point_t g_pull_p0;
+static int g_pull_st = PS_IDLE, g_pull_off;
+static bool g_pull_saw;                          // CHECKING came after the pull
+static uint32_t g_pull_t0;
+static void pull_set(int off) {                  // the list (and Check now) down by off px, the spinner in the gap
+  g_pull_off = off;
+  lv_obj_set_style_translate_y(g_if_list, off, 0);
+  lv_obj_set_style_translate_y(g_if_check, off, 0);
+  lv_obj_set_y(g_if_spin, LV_MAX(off / 2 - SPIN_D / 2, 4));
+  set_hidden(g_if_spin, off < 8);
+  lv_obj_invalidate(g_if_spin);
+}
+static void pull_anim_cb(void *, int32_t v) { pull_set((int)v); }
+static void pull_anim_done(lv_anim_t *) { g_pull_st = PS_IDLE; }
+static void pull_back(void) {
+  g_pull_st = PS_BACK;
+  lv_anim_t a;
+  lv_anim_init(&a);
+  lv_anim_set_exec_cb(&a, pull_anim_cb);
+  lv_anim_set_values(&a, g_pull_off, 0);
+  lv_anim_set_duration(&a, PULL_BACK_MS);
+  lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+  lv_anim_set_completed_cb(&a, pull_anim_done);
+  lv_anim_start(&a);
+}
+static void on_pull_tick(lv_timer_t *) {         // while checking: spin; end once the check answered
+  if (g_pull_st != PS_CHECK) return;
+  lv_obj_invalidate(g_if_spin);
+  const uint32_t el = lv_tick_elaps(g_pull_t0);
+  const bool checking = g_rel_state == BD_RELEASE_CHECKING;
+  g_pull_saw |= checking;
+  if ((g_pull_saw && !checking && el >= PULL_MIN_MS) || (!g_pull_saw && el >= PULL_NO_START_MS) || el >= PULL_MAX_MS)
+    pull_back();
+}
+static void spin_draw(lv_event_t *e) {
+  lv_obj_t *o = (lv_obj_t *)lv_event_get_current_target(e);
+  lv_area_t a;
+  lv_obj_get_coords(o, &a);
+  const lv_point_t c = {(a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2};
+  lv_draw_arc_dsc_t d;
+  lv_draw_arc_dsc_init(&d);
+  d.width = 3;
+  d.rounded = 1;
+  int a0 = 270, a1;
+  if (g_pull_st == PS_CHECK || (g_pull_st == PS_BACK && g_pull_saw)) {   // spinning: a 270 degree arc going round
+    a0 = (int)(lv_tick_get() * 360 / 900 % 360);
+    a1 = a0 + 270;
+    d.color = COL_TEXT;
+  } else {                                       // pulling: grows to a full ring at PULL_ARM
+    const int pct = LV_MIN(g_pull_off * 100 / PULL_ARM, 100);
+    a1 = a0 + pct * 330 / 100;
+    d.color = pct >= 100 ? COL_TEXT : COL_MUTED;
+  }
+  if (a1 > a0) darc(lv_event_get_layer(e), &d, &c, SPIN_D / 2 - 2, a0 % 360, a1 % 360);   // LVGL wraps past 360
+}
+static void on_if_pull(lv_event_t *e) {
+  const lv_event_code_t code = lv_event_get_code(e);
+  lv_indev_t *in = lv_indev_active();
+  if (!in) return;
+  lv_point_t p;
+  lv_indev_get_point(in, &p);
+  if (code == LV_EVENT_PRESSED) {
+    g_pull_moved = false;
+    if (g_pull_st != PS_IDLE) return;
+    g_pull_p0 = p;
+    g_pull_saw = false;
+    g_pull_st = lv_obj_get_scroll_y(g_if_list) <= 0 ? PS_PULL : PS_IDLE;
+  } else if (code == LV_EVENT_PRESSING) {
+    const int dy = p.y - g_pull_p0.y, dx = LV_ABS(p.x - g_pull_p0.x);
+    if (!g_pull_moved && (LV_ABS(dy) > 12 || dx > 12)) {   // a drag: the row under the finger is not pressed
+      g_pull_moved = true;
+      lv_obj_t *t = lv_indev_get_active_obj();
+      if (t && t != g_if_list) lv_obj_remove_state(t, LV_STATE_PRESSED);
+    }
+    if (g_pull_st != PS_PULL) return;
+    const int d = dy > 0 && dx < dy ? dy : 0;
+    pull_set(PULL_ROOM * d / (d + PULL_K));      // resistance: 80 px -> 46, 120 -> 60, 200 -> 77
+  } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+    if (g_pull_st != PS_PULL) return;
+    if (code == LV_EVENT_RELEASED && g_pull_off >= PULL_ARM) {
+      g_pull_st = PS_CHECK;
+      g_pull_saw = false;
+      g_pull_t0 = lv_tick_get();
+      pull_set(PULL_ARM);
+      bd_release_check();
+      bd_log("ui: release check (pulled down on the Interface page)");
+    } else pull_back();
+  }
 }
 static void if_refresh(void) {
   if (!g_if_empty) return;
@@ -215,15 +313,26 @@ static void build_interface_page(void) {
   // the list: one 112 px row per interface (thumbnail, title, one line), the note at the bottom
   lv_obj_t *pg = g_menu_page[MP_INTERFACE] = box(g_menu, 24, 96, 752, 360, COL_BG, 0);
   tag(pg, "screen.interface");
-  lv_obj_t *c = flex(pg, LV_FLEX_FLOW_COLUMN, 0);
+  g_if_spin = box(pg, (752 - SPIN_D) / 2, 4, SPIN_D, SPIN_D, COL_BG, 0);   // behind the list: pull down to check
+  lv_obj_set_style_bg_opa(g_if_spin, LV_OPA_TRANSP, 0);
+  lv_obj_add_event_cb(g_if_spin, spin_draw, LV_EVENT_DRAW_MAIN, NULL);
+  set_hidden(g_if_spin, true);
+  lv_timer_create(on_pull_tick, 33, NULL);
+  lv_obj_t *c = g_if_list = flex(pg, LV_FLEX_FLOW_COLUMN, 0);
   lv_obj_set_size(c, 752, 304);
   lv_obj_add_flag(c, LV_OBJ_FLAG_SCROLLABLE);    // more interfaces than fit: the list scrolls
+  lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);     // pull down to check (rows pass their presses up)
+  lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLL_ELASTIC);      // no bounce of its own under the pull,
+  lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLL_CHAIN_VER);    // and nothing behind it scrolls instead
+  lv_obj_add_event_cb(c, on_if_pull, LV_EVENT_ALL, NULL);
+  tag(c, "list.interface");
   hairline(c, LV_BORDER_SIDE_TOP);
   static const char *const ROW_TAG[2] = {"row.interface.0", "row.interface.1"};
   for (int k = 0; k < IF_ROWS; k++) {
     lv_obj_t *r = g_if_row[k] = box(c, 0, 0, 752, 112, COL_BG, 0);
     hairline(r, LV_BORDER_SIDE_BOTTOM);
     make_button(r, COL_CARD);
+    lv_obj_add_flag(r, LV_OBJ_FLAG_EVENT_BUBBLE);   // presses reach the list too (pull down to check)
     lv_obj_add_event_cb(r, on_if_row, LV_EVENT_CLICKED, (void *)(intptr_t)k);
     if (k < 2) tag(r, ROW_TAG[k]);
     lv_obj_t *frame = box(r, 0, 8, TH_W, TH_H, COL_CARD, RAD_INNER);   // grey until the picture is there

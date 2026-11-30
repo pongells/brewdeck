@@ -850,16 +850,24 @@ bd_result bd_tare(void) {
   on_tare();
   return r;
 }
+static uint32_t g_chk_ms = 0;                // a release check running (check_step): ~2 s, like the HTTPS round trip
 // EMU_NO_CATALOG=1: no release check has answered yet (the screen's first 90 s); a check brings the list
 static bool g_no_cat = getenv("EMU_NO_CATALOG") != NULL;
 const bd_release *bd_release_info(void) {
-  if (g_no_cat) g_rel.state = BD_RELEASE_UNKNOWN;
+  if (g_no_cat && !g_chk_ms) g_rel.state = BD_RELEASE_UNKNOWN;
   return &g_rel;
 }
 uint32_t bd_seq_release(void) { return g_rel_seq; }
 void bd_release_check(void) {
   logged(BD_OK, true, "release_check");
-  if (!g_no_cat) return;
+  if (g_chk_ms || g_rel.installing) return;
+  g_chk_ms = stamp_nz(SDL_GetTicks());
+  g_rel.state = BD_RELEASE_CHECKING;
+  g_rel_seq++;
+}
+static void check_step(uint32_t now) {      // the check answers: the list is there, the release as it was
+  if (!g_chk_ms || now - g_chk_ms < 2000) return;
+  g_chk_ms = 0;
   g_no_cat = false;
   g_rel.state = BD_RELEASE_CURRENT;
   g_rel_seq++;
@@ -1286,6 +1294,9 @@ static int g_click_up = 0, g_click_x, g_click_y;   // release a "click" a few pa
 static size_t g_cmd_n = 0;
 static uint32_t g_cmd_wait = 0;
 static int g_tap_phase = 0, g_tx = 0, g_ty = 0, g_tx2 = 0, g_ty2 = 0, g_tap_ms = 120;   // g_tap_ms: how long pressed
+static uint32_t g_tap_t0 = 0;
+static int g_tap_move = 100;                 // ms the finger takes to move (drag)
+static bool g_tap_keep = false;              // drag ... keep: stays pressed at the end (phase 4) until "release"
 static std::deque<std::string> g_queue;     // lines of a repeat block, run before the next stdin line
 static std::vector<std::string> g_rep;      // the block being read (repeat N ... end)
 static int g_rep_n = 0;
@@ -1327,7 +1338,20 @@ static bool cmd_line(const char *l, uint32_t now, SDL_Keycode *key) {
   if (sscanf(l, "key %c", (char *)f) == 1) *key = (SDL_Keycode)f[0];
   else if (sscanf(l, "hold %d %d %d", &a, &b, &c) == 3) { g_tx = g_tx2 = a; g_ty = g_ty2 = b; g_tap_ms = c; g_tap_phase = 1; }
   else if (sscanf(l, "tap %d %d", &a, &b) == 2) { g_tx = g_tx2 = a; g_ty = g_ty2 = b; g_tap_ms = 120; g_tap_phase = 1; }
-  else if (sscanf(l, "drag %d %d %d %d", &a, &b, &c, &d) == 4) { g_tx = a; g_ty = b; g_tx2 = c; g_ty2 = d; g_tap_ms = 120; g_tap_phase = 1; }
+  else if (!strncmp(l, "drag ", 5) && sscanf(l, "drag %d %d %d %d", &a, &b, &c, &d) == 4) {
+    // drag x1 y1 x2 y2 [ms [keep]]: moves in ms (default 100); keep: stays pressed there until "release"
+    int ms = 0;
+    char kw[8] = "";
+    const int n = sscanf(l, "drag %*d %*d %*d %*d %d %7s", &ms, kw);
+    g_tx = a; g_ty = b; g_tx2 = c; g_ty2 = d;
+    g_tap_move = n >= 1 && ms > 0 ? ms : 100;
+    g_tap_ms = g_tap_move + 20;
+    g_tap_keep = n == 2 && !strcmp(kw, "keep");
+    g_tap_phase = 1;
+  }
+  else if (!strcmp(l, "release")) {   // ends a "drag ... keep"
+    if (g_tap_phase == 4) { g_mdown = false; g_tap_t0 = SDL_GetTicks() - (uint32_t)g_tap_ms; g_tap_phase = 3; }
+  }
   else if (sscanf(l, "wait %d", &a) == 1) g_cmd_wait = now + (uint32_t)a / (uint32_t)g_fast;   // screen time
   else if (sscanf(l, "click %d %d", &a, &b) == 2) {   // real mouse events in window coordinates (tests the routing)
     SDL_Event ev;
@@ -1517,16 +1541,18 @@ static bool cmd_line(const char *l, uint32_t now, SDL_Keycode *key) {
   return true;
 }
 // tap/drag by time (LVGL reads touch every 30 ms): ~100 ms pressed (moving for a drag), then ~60 ms released
-static uint32_t g_tap_t0 = 0;
 static void tap_step(void) {
   const uint32_t now = SDL_GetTicks();
   if (g_tap_phase == 1) { g_tap_t0 = now; g_mx = g_tx; g_my = g_ty; g_mdown = true; g_tap_phase = 2; return; }
   const uint32_t t = now - g_tap_t0;
   if (g_tap_phase == 2) {
-    const int k = t > 100 ? 100 : (int)t;
+    const int k = t >= (uint32_t)g_tap_move ? 100 : (int)(t * 100 / (uint32_t)g_tap_move);
     g_mx = g_tx + (g_tx2 - g_tx) * k / 100;
     g_my = g_ty + (g_ty2 - g_ty) * k / 100;
-    if (t >= (uint32_t)g_tap_ms) { g_mdown = false; g_tap_phase = 3; }
+    if (t >= (uint32_t)g_tap_ms) {
+      if (g_tap_keep) { g_tap_keep = false; g_tap_phase = 4; }   // held: scripts go on (save, wait), "release" ends it
+      else { g_mdown = false; g_tap_phase = 3; }
+    }
   } else if (g_tap_phase == 3 && t >= (uint32_t)g_tap_ms + 60) {
     g_tap_phase = 0;
   }
@@ -1634,6 +1660,7 @@ static void emu_step(uint32_t now) {
   }
   wifi_step(now);
   update_step(now);
+  check_step(now);
   if (g_heating) {                                         // warm up slowly
     g_m.temperature += (g_m.target - g_m.temperature) * 0.0015f;
     if (g_m.warmup_remaining > 0 && now % 1000 < 20) g_m.warmup_remaining--;
@@ -1770,8 +1797,8 @@ int main(int argc, char **argv) {
       g_click_up = 0;
     }
     { static uint32_t scan_t = 0; if (now - scan_t >= 500) { scan_t = now; tag_scan(); } }
-    g_tapping = g_tap_phase != 0;
-    if (g_tap_phase) tap_step();
+    g_tapping = g_tap_phase != 0 && g_tap_phase != 4;
+    if (g_tapping) tap_step();
     else if (g_pend.kind) { pend_step(now); if (g_missing) run = false; }   // a missing tag ends the script
     else if (now >= g_cmd_wait && !g_queue.empty()) {   // the lines of a repeat block first
       const std::string q = g_queue.front();
