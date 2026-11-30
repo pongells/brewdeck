@@ -23,7 +23,7 @@ int g_fl_mode = FL_UNKNOWN;                // machine's mode as bd_flush (BD_FLU
 bool g_fl_idle = false;                   // online, HOME, nothing running
 int g_fl_want = FL_UNKNOWN;                // mode asked for, until the machine reports it or the core refuses it
 static uint32_t g_fl_auto_ms = 0;          // FLUSH_AUTO seen since
-lv_obj_t *g_ready;                         // holds all of Ready (hidden while brewing, the review or steam covers it)
+static lv_obj_t *g_ready;                  // holds all of Ready (hidden while brewing, the review or steam covers it)
 // header and live values
 lv_obj_t *g_pill, *g_pill_dot, *g_pill_lbl;      // state pill
 lv_obj_t *g_prof_lbl;                      // active profile's name
@@ -382,7 +382,7 @@ void fl_show(void) {
   set_tc(g_fl_lbl, !usable ? COL_OUTLINE : on || aut ? COL_BLUE : COL_TEXT);
   set_line_c(g_fl_drop, usable ? COL_BLUE : COL_OUTLINE);
   set_bg(g_fl_btn, on || aut ? COL_BLUE_BG : COL_CARD);
-  lv_obj_set_style_bg_color(g_fl_btn, on || aut ? lv_color_hex(0x16304A) : COL_CARD_PR, LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(g_fl_btn, on || aut ? COL_BLUE_PR : COL_CARD_PR, LV_STATE_PRESSED);
 }
 static void fl_ask(int to) {
   g_fl_want = to;
@@ -654,7 +654,6 @@ static void footer_scale(lv_obj_t *fl) {
   g_sc_ic[1] = line(slot, HW_PTS, 9, 2, COL_OUTLINE);
   g_sc_ic[2] = line(slot, PR1_PTS, 5, 2, COL_OUTLINE);
   g_sc_ic[3] = line(slot, PR2_PTS, 5, 2, COL_OUTLINE);
-  for (int i = 0; i < 4; i++) lv_obj_set_style_line_rounded(g_sc_ic[i], true, 0);
   for (int i = 1; i < 4; i++) lv_obj_set_hidden(g_sc_ic[i], true);
   g_scale_pill = sc;
   tag(sc, "value.scale");
@@ -682,7 +681,6 @@ static void footer_pressure(lv_obj_t *fl) {
   lv_obj_set_size(slot, 18, 20);
   g_pr_ic[0] = line(slot, ARC, 7, 2, COL_OUTLINE);
   g_pr_ic[1] = line(slot, NEEDLE, 2, 2, COL_OUTLINE);
-  for (int i = 0; i < 2; i++) lv_obj_set_style_line_rounded(g_pr_ic[i], true, 0);
   g_pr_name = label(pp, "Pressure", F_TEXT, COL_OUTLINE);
   g_pr_lbl = label(pp, "- bar", F_TEXT_B, COL_OUTLINE);
   tag(g_pr_lbl, "value.pressure");

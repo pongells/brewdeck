@@ -29,7 +29,6 @@ static volatile bool g_target_changed = true;
 static char g_target_txt[72] = "";
 static volatile uint32_t g_sent = 0, g_send_err = 0, g_resolve_err = 0;   // GET /loghost shows them
 
-uint32_t loop_last_ms(void) { return g_loop_ms; }
 void loop_mark(const char *where) {
   g_loop_at = where;
   g_loop_ms = clock_ms();

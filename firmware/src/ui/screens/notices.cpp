@@ -9,9 +9,9 @@ static const int NB_Y = 38;   // the banner's y off Ready (= the status pills' y
 #define NTC_MAX 10   // the list scrolls
 struct Notice { char t[64]; uint8_t type; char when[8]; bool unread; };
 // colours per notice type (BD_NOTICE_*: info, success, warn, error): banner background, dot, banner text
-static const struct { uint32_t bg, dot, tx; } NTC_COL[4] = {
-    {0x1A1A1D, 0x7CC4FF, 0xF2F2F3}, {0x10291A, 0x4ADE80, 0x7EE2A8},
-    {0x33200F, 0xFFA94D, 0xFFC089}, {0x3A1416, 0xE5484D, 0xFF9EA1}};
+static const struct { lv_color_t bg, dot, tx; } NTC_COL[4] = {
+    {COL_CARD, COL_BLUE, COL_TEXT}, {COL_PILL_BG, COL_GREEN, COL_PILL_TX},
+    {COL_WARN_BG, COL_WARN, COL_WARN_TX}, {COL_ERR_BG, COL_ERR, COL_ERR_TX}};
 
 // ---- the banner -----------------------------------------------------------------------------------------------------
 // A machine notice for ~5 s: in the status pill's place on Ready, centred elsewhere.
@@ -221,7 +221,7 @@ static void ntc_refresh(void) {
   for (int i = 0; i < NTC_MAX; i++) {
     set_hidden(g_ntc_row[i], i >= g_ntc_n);
     if (i >= g_ntc_n) continue;
-    set_bg(g_ntc_dot[i], lv_color_hex(NTC_COL[g_ntc[i].type & 3].dot));
+    set_bg(g_ntc_dot[i], NTC_COL[g_ntc[i].type & 3].dot);
     set_text(g_ntc_txt[i], g_ntc[i].t);
     set_text(g_ntc_when[i], g_ntc[i].when);
     lv_obj_set_style_border_width(g_ntc_row[i], i == g_ntc_n - 1 ? 0 : 1, 0);
@@ -256,7 +256,7 @@ static void on_ntc_btn(lv_event_t *e) {
   if (!lv_obj_is_hidden(g_ntc_back)) { ntc_close(); return; }
   for (int i = 0; i < g_ntc_n; i++) g_ntc[i].unread = false;
   ntc_refresh();
-  set_bg(g_ntc_btn, lv_color_hex(0x26262B));
+  set_bg(g_ntc_btn, COL_BELL_ON);
   lv_obj_scroll_to_y(g_ntc_card, 0, LV_ANIM_OFF);   // newest on top
   lv_obj_set_hidden(g_ntc_back, false);
 }
@@ -299,7 +299,7 @@ void ntc_build_btn(lv_obj_t *scr, int32_t x) {
   for (int i = 0; i < NTC_MAX; i++) {
     lv_obj_t *r = g_ntc_row[i] = box(g_ntc_card, 0, 0, 400, 56, COL_CARD, 0);
     lv_obj_set_style_border_side(r, LV_BORDER_SIDE_BOTTOM, 0);
-    lv_obj_set_style_border_color(r, lv_color_hex(0x222226), 0);
+    lv_obj_set_style_border_color(r, COL_CARD_LN, 0);
     g_ntc_dot[i] = box(r, 0, 23, 10, 10, COL_BLUE, 5);
     g_ntc_txt[i] = label(r, "", F_TEXT, COL_TEXT);
     one_line(g_ntc_txt[i], 312);
@@ -328,8 +328,8 @@ static void nb_place(int k, const char *msg, bool shown) {
   msg = g_nb_txt;
   const bool ready = nb_on_ready();
   // in the status pill, info is blue-tinted like the busy pills (card grey would read as Standby)
-  const lv_color_t bg = ready && k == 0 ? COL_BLUE_BG : lv_color_hex(NTC_COL[k].bg);
-  const lv_color_t tx = lv_color_hex(ready && k == 0 ? 0xCFE8FF : NTC_COL[k].tx), dot = lv_color_hex(NTC_COL[k].dot);
+  const lv_color_t bg = ready && k == 0 ? COL_BLUE_BG : NTC_COL[k].bg;
+  const lv_color_t tx = ready && k == 0 ? COL_BLUE_TX : NTC_COL[k].tx, dot = NTC_COL[k].dot;
   set_bg(g_nb, bg);
   lv_obj_set_style_border_color(g_nb, lv_color_mix(dot, bg, 70), 0);
   lv_obj_set_style_border_width(g_nb, ready ? 0 : 1, 0);

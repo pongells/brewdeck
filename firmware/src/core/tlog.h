@@ -1,7 +1,7 @@
 #pragma once
 // The log, to the board's serial port (board_log_write) with a time in front of every line: "14:02:43.512 " once NTP
 // has set the clock (CET/CEST, as the idle clock), "up 63.204 " (seconds since boot) before that. Use Log.printf /
-// Log.println. Lines of ESP-IDF and the Arduino core keep their own stamps.
+// Log.println. ESP-IDF's own lines keep their own stamps.
 #include <stddef.h>
 #include <stdint.h>
 

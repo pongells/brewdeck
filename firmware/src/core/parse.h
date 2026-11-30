@@ -1,5 +1,5 @@
 #pragma once
-// Tiny allocation-free JSON readers for the Gaggiuino REST replies. Pure C++, no Arduino: unit-testable on the host.
+// Tiny allocation-free JSON readers for the Gaggiuino REST replies. Pure C++, no ESP-IDF headers: unit-testable on the host.
 #include <stddef.h>
 #include "live.h"
 

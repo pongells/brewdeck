@@ -27,7 +27,6 @@ static bool reg_read(uint16_t reg, uint8_t *buf, size_t n) {   // register addre
   return g_dev && i2c_master_transmit_receive(g_dev, r, sizeof r, buf, n, I2C_MS) == ESP_OK;
 }
 
-uint8_t touch_address() { return g_addr; }
 
 // what usually sits at an address on these boards (a guess from the address alone)
 static const char *i2c_guess(uint8_t a) {
@@ -51,7 +50,6 @@ size_t board_i2c_scan(char *out, size_t cap) {
                 PIN_TOUCH_SCL);
   return n < cap ? n : cap - 1;
 }
-void touch_cfg(int *xmax, int *ymax) { *xmax = g_xmax; *ymax = g_ymax; }
 
 bool touch_begin() {
   i2c_master_bus_config_t bc = {};
@@ -97,7 +95,7 @@ bool touch_begin() {
   return true;
 }
 
-bool touch_raw(int16_t *rx, int16_t *ry) {
+static bool touch_raw(int16_t *rx, int16_t *ry) {   // raw controller coordinates
   if (g_addr == 0) return false;
   uint8_t st = 0;
   if (reg_read(0x814E, &st, 1)) {
@@ -125,7 +123,7 @@ bool touch_raw(int16_t *rx, int16_t *ry) {
   return g_down;
 }
 
-void touch_map(int16_t rx, int16_t ry, int16_t *x, int16_t *y) {
+static void touch_map(int16_t rx, int16_t ry, int16_t *x, int16_t *y) {   // swap / flip settings
   // scale from the chip's own range to screen pixels
 #if TOUCH_SWAP_XY
   int32_t mx = (int32_t)ry * SCREEN_W / g_ymax, my = (int32_t)rx * SCREEN_H / g_xmax;

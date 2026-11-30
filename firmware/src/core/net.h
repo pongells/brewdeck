@@ -4,9 +4,9 @@
 #include "live.h"
 #include "pb.h"
 
+void net_time_zone(void);   // first thing at boot: local time for log stamps and the idle clock
 // Starts Wi-Fi and the background task (with no network set up, it waits for one chosen on the screen).
 // Call BEFORE board_begin(): Wi-Fi start touches NVS flash, which crashes if the RGB panel is already running.
-void net_time_zone(void);   // first thing at boot: local time for log stamps and the idle clock
 void net_begin(void);
 // Copies the latest data. Returns true when something changed since the last call.
 bool net_get(LiveData *out, int *link);
@@ -49,7 +49,7 @@ void net_set_machine(const char *host);
 void net_get_machine(char *out, size_t cap);
 void net_wifi_retry(void);   // "Try again" on the Wi-Fi failed screen
 void net_roam_check(void);   // debug (GET /roam): look for a stronger AP of the same network now, move if clearly better
-int net_offline_reason(char *ip, size_t cap);   // WHY_* (live.h); ip = the address that did not answer
+int net_offline_reason(char *ip, size_t cap);   // BD_WHY_* (brewdeck_core.h); ip = the address that did not answer
 void net_wifi_target(char *out, size_t n);   // network the screen tries to join ("" = none set up)
 // For the offline screen: the screen's own IP ("" without Wi-Fi) and the machine's address (IP once found, else the
 // mDNS name it looks for).

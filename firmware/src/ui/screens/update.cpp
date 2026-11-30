@@ -1,4 +1,4 @@
-// The updating page: a firmware update arriving over Wi-Fi (BD_EV_UPDATE, debug builds).
+// The updating page: a firmware update arriving over Wi-Fi (BD_EV_UPDATE: a release, another interface, a debug push).
 // Same positions as the offline page: the logo in the 112 px tile with a badge (blue arrow while receiving, green check
 // when installed, orange "!" when it stopped), title, text, a progress bar where the offline page has its buttons,
 // the new build's date and the sender on the footer line. Top layer, above everything; no buttons (unplugging keeps

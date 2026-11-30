@@ -131,7 +131,7 @@ so nothing moves when the buttons change; the splash uses the same details line 
 - **Content** starts at y 96: list pages, charts, the profile preview.
 - **Shot chart:** brewing and the shot review draw the same chart (752 x 288 at y 96, baseline 261, the same
   scales, grid at 3 / 6 / 9), so the lines stay where they are when the review opens after a shot.
-- **Rows:** 56-64 px for lists you pick from (profiles 56, Wi-Fi and shot history 60, menu 64), 44-60 px for details
+- **Rows:** 56-64 px for lists you pick from (profiles and menu 56, Wi-Fi and shot history 60; Interface 112, with its picture), 44-60 px for details
   (About 44, Wi-Fi details 52, Scale 60), dividers in `COL_LINE`.
 - **Values row** (brewing, steam, review): one row at y 404 under a full-width chart, on four equal columns
   (the review's scrub time is drawn on the chart, on top of the scrubber). Each value: dot, number, then what it is compared
@@ -150,7 +150,7 @@ so nothing moves when the buttons change; the splash uses the same details line 
 - **Status readout** (Ready footer): icon, name in `F_TEXT` / `COL_MUTED`, value in `F_TEXT_B` / `COL_TEXT`: the
   number is the information. While it needs attention it becomes an orange pill (`COL_WARN_BG` / `COL_WARN_TX`).
 - **Status pill** (Ready, Heating, Brewing, Done, Steam): a dot and a word, round ends, never an icon.
-- **List row** (menu): 64 px, a 24 px line icon in `COL_BLUE`, the name in `F_ROW`, the status in `F_TEXT` /
+- **List row** (menu): 56 px, a 24 px line icon in `COL_BLUE`, the name in `F_ROW`, the status in `F_TEXT` /
   `COL_MUTED` and a chevron on the right; hairlines between rows. Icons are drawn with lines and arcs
   (`line_icon`, 2 px strokes with round ends), not images.
 - **Empty state** (a list with nothing to show): a 32 px line icon in `COL_MUTED`, a title in `F_ROW` and one line in

@@ -247,7 +247,7 @@ void bd_core_setup(void) {
   Log.printf("internal RAM free %u, largest block %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
 #ifdef BREWDECK_DEBUG_HTTP
-  debug_http_begin();                     // debug web server (debug_http.cpp: screen.bmp, heap, tasks, flash, roam, touch, bl, the UI's route): env ui-debug only
+  debug_http_begin();                     // debug web server (debug_http.h lists the routes): debug builds only
   logsend_begin();                        // log lines to a log server + the UI loop watch (logsend.h)
 #endif
   ota_begin();                            // a new firmware (a release or a debug push): kept or rolled back (ota.h)

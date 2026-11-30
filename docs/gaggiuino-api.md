@@ -10,7 +10,7 @@ Gaggiuino's official docs (a docsify site; each page's Markdown source can be re
 
 This page adds what Brewdeck found on a real machine: answers, quirks and the commands it sends. The WebSocket's rates
 and the fields the docs do not list are in [ws/README.md](ws/README.md). Tested with Gaggiuino core 8aaf6f0
-(STM32U585-PCB-PCA) and web UI release c929939; re-read the official docs after a Gaggiuino update.
+(STM32U585-PCB-PCA) and web UI release c929939, and checked against recordings of 11a5ca1; re-read the official docs after a Gaggiuino update.
 
 ## How the machine is built
 

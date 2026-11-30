@@ -24,7 +24,8 @@
 //   - The core has no graphics library. It gives the UI a landscape screen of bd_display()->width x height pixels
 //     (RGB565): the UI draws into its own buffers and hands finished rectangles to bd_display_flush(); touches come
 //     from bd_touch_read(). The board turns that into whatever the panel needs (frame buffer, rotation, DMA).
-//   - At boot the core clears the screen to black and starts the UI; it draws nothing of its own. Brewdeck is not made
+//   - At boot the core clears the screen to black and starts the UI; it draws nothing of its own, except the start-up
+//     options when the screen is held for 5 s at start (recovery.h). Brewdeck is not made
 //     by or affiliated with the Gaggiuino project, and neither is a UI built on this core: please say so in yours
 //     (Brewdeck's splash and Menu > About do).
 //   - Notices: the core filters the noise (repeats of the update notice, the "Fill the water tank!" notice the machine repeats about once a second) and hands each one to

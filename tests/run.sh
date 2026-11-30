@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Host unit tests for the firmware's pure parts (no hardware, no Arduino): REST JSON readers, profile preview geometry,
-# WebSocket protobuf decoder and command builders, stored shots + shot history index, core state and command rules.
+# Host unit tests for the firmware's pure parts (no hardware, no ESP-IDF): REST JSON readers, profile preview geometry,
+# WebSocket protobuf decoder and command builders, stored shots + shot history index, core state and command rules,
+# frame timing, release descriptions.
 # Fixtures are real machine replies in sim/data. Built with ASan + UBSan.
 # Usage: tests/run.sh [-v]     (-v: preview test also prints ASCII plots). Needs a C++ compiler (c++ / clang++).
 set -euo pipefail

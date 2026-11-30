@@ -17,7 +17,8 @@ Field numbers as decoded by `firmware/src/core/pb.cpp` (they match what the mach
 | `ShotHistoryIndexDto` (`d_shot_hist_index`) | `records = 1`: `{ uint32 id = 1; string profileName = 2; uint32 timestamp = 3; uint32 duration = 4; }`, newest first | shot history, previous shot |
 | `GaggiaSettingsDto` (`d_settings`) | only `scales = 4` (`forcePredictive = 1`, `hwScalesEnabled = 2`, `btScalesEnabled = 5`), `boiler = 1` (`steamSetPoint = 1`), `versions = 7` (`frontVersion = 2`, `staticVersion = 3`), `userRevision = 10` (since 11a5ca1); nothing else is read | scale icon, steam screen, About, sent back with profile changes and saves |
 
-Checked on Gaggiuino core `8aaf6f0`, release `c929939` (first worked out on core `6ea560e`). After a Gaggiuino update,
+Checked on Gaggiuino core `8aaf6f0`, release `c929939` (first worked out on core `6ea560e`), and against recordings of
+release `11a5ca1`. After a Gaggiuino update,
 re-read the docs and re-check these fields against a recording of what the machine sends
 (`python3 -I tools/ws_listen.py <machine-ip> <schema.json> 60 --raw frames.bin`; the schema is described in the script's
 header) and the host tests.
@@ -55,7 +56,7 @@ Total idle traffic about 1 KB/s.
   download!") is a plain INFO, repeated every 2 min.
 - `d_ble_scls` when a Bluetooth scale connects. `d_sensor_snap.weight` is the raw scale reading (cup included).
 
-`d_settings` contains MQTT credentials and API tokens: never log or store it (`tools/ws_listen.py` redacts them). Only
+`d_settings` contains MQTT credentials and API tokens: never log or store it (`tools/ws_listen.py` neither decodes nor saves it). Only
 the fields in the table above are read.
 
 ## Commands

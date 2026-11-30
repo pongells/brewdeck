@@ -31,8 +31,6 @@ static volatile int g_redetail_id = 0; // a profile saved from this screen: re-r
 static TaskHandle_t g_task = NULL;
 static uint32_t g_ip;                 // machine address for the WebSocket task (network order)
 static bool g_have_ip = false;
-// previous shot for the shot review (GET /api/shots/latest + /api/shots/<id>, sent only after a
-// shot while the machine is idle)
 // Shot history (menu > Shot history): on a tap, GET /api/shots/<id> of that shot and of the next
 // older stored shot of the same profile (its "vs Previous shot"), only while the machine is idle. PSRAM.
 static uint32_t g_hist_req = 0;       // id asked for, 0 = none
@@ -42,6 +40,8 @@ static bd_profile_shape *g_hist_shape = NULL;
 static uint32_t g_hist_seq = 0, g_hist_seen = 0;
 static char *g_shot_buf = NULL;       // one reply of /api/shots/<id> (~6 KB per 20 s), PSRAM
 static const size_t SHOT_BUF_CAP = 64 * 1024;
+// previous shot for the shot review (GET /api/shots/latest + /api/shots/<id>, sent only after a
+// shot while the machine is idle)
 // newest stored shot id seen while idle (frozen while a shot runs and while its lookup is pending): after the shot,
 // any newer stored shot of the same profile is this one. If none appears while retrying, the machine did not store
 // it (empty shots of 3.5 and 4.3 s were not stored, a 10.5 s one was): then the newest stored shot of

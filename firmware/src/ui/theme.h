@@ -50,14 +50,23 @@ LV_FONT_DECLARE(it_200_64);    // only "B r e w d c k" (the splash's name)
 #define COL_WARN_BG lv_color_hex(0x33200F)   // needs attention
 #define COL_WARN_TX lv_color_hex(0xFFC089)
 #define COL_WARN    lv_color_hex(0xFFA94D)
+#define COL_ERR_BG  lv_color_hex(0x3A1416)   // error notices
+#define COL_ERR     lv_color_hex(0xE5484D)
+#define COL_ERR_TX  lv_color_hex(0xFF9EA1)
+#define COL_HEAT_BG lv_color_hex(0x2A2210)   // Heating / Warming up pill
 #define COL_BREW_BG lv_color_hex(0x3A2E10)   // Brewing pill
 #define COL_BREW_TX lv_color_hex(0xFFDD8A)
 #define COL_BLUE_BG lv_color_hex(0x0F2233)   // busy pills other than Brewing, Steam pill, flush mode on
+#define COL_BLUE_PR lv_color_hex(0x16304A)   // the flush button pressed while flush mode is on
+#define COL_BLUE_TX lv_color_hex(0xCFE8FF)   // an info notice's text in the blue status pill
 #define COL_PALE_TX lv_color_hex(0xC8C8CE)   // neutral pills (Standby, Waiting, Cooling), the bell
 // a toggle's selected segment (review, Display page), the selected profile row, tags
 #define COL_PK_BTN  lv_color_hex(0x26262A)
 #define COL_PK_SEL  lv_color_hex(0x202024)
 #define COL_PK_TAG  lv_color_hex(0x2C2C31)
+#define COL_BELL_ON lv_color_hex(0x26262B)   // the bell while its list is open
+#define COL_CARD_LN lv_color_hex(0x222226)   // dividers inside a card (the notices list)
+#define COL_BAR_OFF lv_color_hex(0x2E2E33)   // unlit Wi-Fi signal bars
 #define COL_IDLE_TX lv_color_hex(0x7A7A82)   // idle clock line (dimmed screen; the clock itself takes IDLE_TINTS)
 #define COL_GRID    lv_color_hex(0x161618)   // chart grid hairlines (brewing, review, steam)
 

@@ -1,4 +1,4 @@
-// The menu (its layer, header and list) and its Display, Scale and About pages.
+// The menu (its layer, header and list), its Display, Scale and About pages, and the Interface pages.
 #include "../ui_int.h"
 
 // ---- menu -----------------------------------------------------------------------------------------------------------
@@ -475,7 +475,7 @@ static void menu_refresh(void) {
   char b[64];
   const bd_machine *d = &g_menu_live;
   const bool on = g_menu_link == BD_LINK_ONLINE;
-  // main rows: 0 Edit profile, 1 Scale, 2 Display, 3 Maintenance, 4 Wi-Fi, 5 About
+  // main rows (g_mrow_val = R[] in build_menu): 1 Scale, 2 Display, 4 Wi-Fi, 5 About, 6 Shot history, 7 Interface
   set_text(g_mrow_val[1], !on ? "Unknown" : d->scale_type == BD_SCALE_PREDICTIVE ? "Predictive"
                                        : d->scale_present ? "Connected" : "Not connected");
   if (g_idle_min) snprintf(b, sizeof b, "%d %%, dims after %d min", g_bright, g_idle_min);
@@ -754,7 +754,7 @@ void build_menu(lv_obj_t *scr) {
   for (int j = 0; j < 6; j++) {
     const int i = ORDER[j];
     lv_obj_t *r = menu_row(col, R[i].name, &g_mrow_val[i], R[i].page >= 0, R[i].grey);
-    lv_obj_set_size(r, 752, 56);                  // six rows above the note (were 64 px for five)
+    lv_obj_set_size(r, 752, 56);                  // six rows above the note
     lv_obj_t *ic = line_icon(r, ICON[j], 24, COL_BLUE);
     lv_obj_align(ic, LV_ALIGN_LEFT_MID, 0, 0);
     lv_obj_align(lv_obj_get_child(r, 0), LV_ALIGN_LEFT_MID, 40, 0);   // the name, after the icon

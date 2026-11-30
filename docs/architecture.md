@@ -68,6 +68,8 @@ flowchart TB
 | `ws` | 0 | the WebSocket session: live data in, the allowed commands out |
 | `update_chk` / `update_dl` | 0 | ESP32-P4: started when needed and gone after (`update.cpp`): a release check at start and once a day, a download after Install (written by `ota.cpp`; 8 KB stack in internal RAM, since it writes flash) |
 | `ota_watch` | 0 | only while a new firmware is on trial (`ota.cpp`): keeps it after 60 s of running properly, else rolls back |
+| `ppa` | 1 | ESP32-P4: each rotation by the 2D engine, with a 100 ms limit (then the CPU until a restart) |
+| `logsend` | 0 | debug builds only (`logsend.cpp`): log lines to a log server, and the UI loop watch |
 | `debug_http` | 0 | debug builds only (`debug_http.cpp`): screenshots, the screen recorder (frames kept in PSRAM), remote touch, memory over HTTP |
 
 The network tasks hand data to the UI task through one mutex (`net_data.cpp` keeps what they publish; the lock is in
@@ -158,8 +160,10 @@ flowchart LR
 - **The contract** is `brewdeck_core.h` (`BD_API_VERSION` 1). Within version 1 every newer Brewdeck release keeps a
   UI compiling and working, so updating is a new tag in `BREWDECK_REF` and a rebuild. A UI declares the API version it
   was written for (`BD_UI {name, version, api}`); the core logs both at boot and warns when the UI wants a newer one.
-- **Brewdeck does not know about these UIs**: nothing in this repository depends on them. Their CI builds them
-  against the pinned release (the emulator and both boards).
+- **Brewdeck does not depend on these UIs**: its firmware builds without them. Their own CI builds them against the
+  pinned release (the emulator and both boards). UIs listed in [`uis.json`](../uis.json) are also built by Brewdeck's
+  "UIs" workflow against the current core, and releases offer them on the ESP32-P4's Interface page
+  ([Getting your UI listed](custom-ui.md#getting-your-ui-listed)).
 - **How it is wired**: `firmware/build.sh` passes the folder to CMake (`BREWDECK_UI`), which compiles it with the core
   and puts the core's headers on its include path; `sim/build-emu.sh` compiles it into `sim/emu-<folder>` (a folder called
   `ui` gives `sim/emu-ui-ext`).

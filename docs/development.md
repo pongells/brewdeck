@@ -20,56 +20,57 @@ emulator (`brew install sdl2`) and Pillow for the PNG conversion (`pip install p
 The fake machine plays a recorded shot and a recorded steam session. Emulator keys: `S` shot, `M` steam, `O` machine
 offline, `N` no Wi-Fi, `H` heating, `B` scale on / off, `P` scale type, `L` water level, `I` idle clock, `R` reload
 profiles, `Q` quit. The control panel next to the screen has the same actions and "Go to screen" shortcuts (Brewdeck's
-UI only). `EMU_SHOT_CUT=5` cuts the shot after 5 s; `EMU_IGNORE=1` makes the fake machine ignore commands;
-`EMU_NO_CATALOG=1` starts with no release list (a release check brings it).
+UI only). `EMU_SHOT_CUT=5` cuts the shot after 5 s; `EMU_SHOT_PROFILE=<id>` makes another profile the shot's;
+`EMU_IGNORE=1` makes the fake machine ignore commands; `EMU_NO_CATALOG=1` starts with no release list (a release check
+brings it); `EMU_FLUSHLOG=1` logs big screen flushes.
 
 For scripts the emulator reads commands on stdin, one per line: `key s`, `tap x y`, `drag x1 y1 x2 y2`, `hold x y ms`,
 `click x y` (window coordinates), `button <panel label>`, `wait ms`, `save f.raw` (RGB565, `sim/topng.py` converts it),
-`savewin f.bmp`, `redraw` (the whole screen; a `save` before and after checks that partial redraws left nothing
-behind), `quit`. Lines starting with `#` are comments. Every command the UI asks the core for is printed as
-`ui -> core: ...` (and written to the file in `EMU_CMDLOG`); two checks look at them: `expect_no_cmd` (no command
-since the previous check; reads of stored shots do not count) and `expect_cmd <text>` (a command starting with that
-text, e.g. `expect_cmd select id=7`). Checks print PASS / FAIL, and the emulator exits with 1 if one failed.
-Tags (the names a UI gives its objects, [ui-features.md](ui-features.md#how-the-checks-work)): `tags` lists them
-(shown / covered / hidden, position, text), `tap_tag <tag>`, `hold_tag <tag> <ms>`, `expect_visible <tag> [ms]`,
-`expect_hidden <tag> [ms]`, `expect_text <tag> <a|b> [ms]` (waiting up to ms, default 1.5 s), `wait_for <tag> [ms]` (waits until shown; not a check, and goes on at once when the UI has no such tag). A tag may hold spaces
-(`row.wifi.Home Wi-Fi 2`); one that ends in a number needs the time given. `type <tag> <text>` sends each character
-to the shown input as an LVGL key event (`LV_EVENT_KEY`, as a hardware keyboard would), `clear <tag>` sends
-`LV_KEY_BACKSPACE` 80 times. `expect_backlight <op> <pct> [ms]` checks the last level the UI set (`<`, `<=`, `=`,
-`>=`, `>`). `fast <n>` runs the UI's clock n times faster (not the fake machine's recordings; 1x during a tap), and
-waits and check times count in screen time: after `fast 60`, `wait 600000` is 10 minutes on the screen and 10 s
-here. A tag the UI does not have (still absent when a check's time is up) prints `MISSING <tag>` and ends the
-script (exit code 3). `machine shot [10]` / `machine steam [10]` start the
-recorded shot / steam on the fake machine without touching the screen (the panel buttons go back to Ready first);
-`machine link off|on` makes it unreachable while it goes on (the panel's "Machine on/off" switches it off, stopping a
-shot or steam); `machine readiness <n>` reports that readiness (-1: its own again); `machine temp <c>|auto` holds
-the boiler temperature; `machine profile <id>` picks a profile as the web UI would. `drag x1 y1 x2 y2 [ms [keep]]` moves in ms (default 100);
-`keep` stays pressed at the end, scripts go on until `release`. `tap_under <tag>` taps where the
-tag is even when something covers it (the idle clock, screen off). `machine ignore on|off`: the machine ignores
-commands (as `EMU_IGNORE=1`); `machine catalog off|on`: no release list until a release check (as
-`EMU_NO_CATALOG=1`). `back_to_ready [taps]` (a check) taps the shown Back, else Close, until Ready shows.
-`if_shown <tag> : <command>` / `if_hidden <tag> : <command>` run a command only then (UIs reach a control in
-different ways). `repeat <n>` ... `end` runs the lines between n times. `mem_mark` / `expect_mem_growth <KB>` check
-the heap in use. `expect_order <tag> <tag> ...` checks that they are shown top to bottom in that order;
-`expect_touch_targets <px>` that every shown object a tap acts on (clickable, with an event handler) is at least px
-square, its extra click area included. `expect_text` looks at all the shown labels under the tagged object; `expect_no_text <tag> <a|b> [ms]` checks it
-holds none of them. `expect_cmds <n> <command ...>`: 1 to n commands of that kind since the previous check, the
-last one starting with that text (a burst of taps). Fake machine: `machine mode <MODE>` (FLUSH, DESCALE, HOME),
-`machine hotwater on|off`, `machine stopweight <g>` (the active profile changed elsewhere; 0 = none). `release v0.3.0`
-makes a newer release known (`release none`: up to date; Install plays the update below as a download). `update` plays
-a firmware update arriving over Wi-Fi (`BD_EV_UPDATE`: 1.6 MB in 6 s, installed, the page closes 2.5 s later as at the
-restart); `update stop` fails it at 38 %.
+`savewin f.bmp`, `redraw` (the whole screen; a `save` before and after checks that partial redraws left nothing behind),
+`quit`. Lines starting with `#` are comments. Every command the UI asks the core for is printed as `ui -> core: ...`
+(and written to the file in `EMU_CMDLOG`); two checks look at them: `expect_no_cmd` (no command since the previous
+check; reads of stored shots do not count) and `expect_cmd <text>` (a command starting with that text, e.g. `expect_cmd
+select id=7`). Checks print PASS / FAIL, and the emulator exits with 1 if one failed. Tags (the names a UI gives its
+objects, [ui-features.md](ui-features.md#how-the-checks-work)): `tags` lists them (shown / covered / hidden, position,
+text), `tap_tag <tag>`, `hold_tag <tag> <ms>`, `expect_visible <tag> [ms]`, `expect_hidden <tag> [ms]`, `expect_text
+<tag> <a|b> [ms]` (waiting up to ms, default 1.5 s), `wait_for <tag> [ms]` (waits until shown; not a check, and goes on
+at once when the UI has no such tag). A tag may hold spaces (`row.wifi.Home Wi-Fi 2`); one that ends in a number needs
+the time given. `type <tag> <text>` sends each character to the shown input as an LVGL key event (`LV_EVENT_KEY`, as a
+hardware keyboard would), `clear <tag>` sends `LV_KEY_BACKSPACE` 80 times. `expect_backlight <op> <pct> [ms]` checks the
+last level the UI set (`<`, `<=`, `=`, `>=`, `>`). `fast <n>` runs the UI's clock n times faster (not the fake machine's
+recordings; 1x during a tap), and waits and check times count in screen time: after `fast 60`, `wait 600000` is 10
+minutes on the screen and 10 s here. A tag the UI does not have (still absent when a check's time is up) prints `MISSING
+<tag>` and ends the script (exit code 3). `machine shot [10]` / `machine steam [10]` start the recorded shot / steam on
+the fake machine without touching the screen (the panel buttons go back to Ready first); `machine link off|on` makes it
+unreachable while it goes on (the panel's "Machine on/off" switches it off, stopping a shot or steam); `machine
+readiness <n>` reports that readiness (-1: its own again); `machine temp <c>|auto` holds the boiler temperature;
+`machine profile <id>` picks a profile as the web UI would. `drag x1 y1 x2 y2 [ms [keep]]` moves in ms (default 100);
+`keep` stays pressed at the end, scripts go on until `release`. `tap_under <tag>` taps where the tag is even when
+something covers it (the idle clock, screen off). `machine commands off|on`: online, but no WebSocket session yet
+(commands greyed, as just after a reconnect). `machine ignore on|off`: the machine ignores commands (as `EMU_IGNORE=1`);
+`machine catalog off|on`: no release list until a release check (as `EMU_NO_CATALOG=1`). `back_to_ready [taps]` (a
+check) taps the shown Back, else Close, until Ready shows. `if_shown <tag> : <command>` / `if_hidden <tag> : <command>`
+run a command only then (UIs reach a control in different ways). `repeat <n>` ... `end` runs the lines between n times.
+`mem_mark` / `expect_mem_growth <KB>` check the heap in use. `expect_order <tag> <tag> ...` checks that they are shown
+top to bottom in that order; `expect_touch_targets <px>` that every shown object a tap acts on (clickable, with an event
+handler) is at least px square, its extra click area included. `expect_text` looks at all the shown labels under the
+tagged object; `expect_no_text <tag> <a|b> [ms]` checks it holds none of them. `expect_cmds <n> <command ...>`: 1 to n
+commands of that kind since the previous check, the last one starting with that text (a burst of taps). Fake machine:
+`machine mode <MODE>` (FLUSH, DESCALE, HOME), `machine hotwater on|off`, `machine stopweight <g>` (the active profile
+changed elsewhere; 0 = none). `release v0.3.0` makes a newer release known (`release none`: up to date; Install plays
+the update below as a download). `update` plays a firmware update arriving over Wi-Fi (`BD_EV_UPDATE`: 1.6 MB in 6 s,
+installed, the page closes 2.5 s later as at the restart); `update stop` fails it at 38 %.
 
-**Shared UI scenarios.** `tests/ui/run.sh [ui]` runs every script in `tests/ui/scenarios` against a UI (a folder
-under `firmware/src`, default Brewdeck's `ui`, or a path to a UI folder) without a window, then prints the UI's
-status table: per feature of [ui-features.md](ui-features.md) done / partial / FAILED / missing / omitted / not
-checked yet / by hand, with Required features that are missing or failing listed first. It reads the UI's exceptions
-from `ui-features.txt` in its folder (format and rules: [Leaving features out](ui-features.md#leaving-features-out))
-and writes `status.md`, `sheet.html` (the screenshots each scenario takes with `shot <caption>`, plus one at every
-failed check, for the checks done by looking), the logs and the UI's commands to `tests/ui/out/<emulator>/`. Each scenario names what it
-checks in a `# checks: X1` line, and is skipped when all of those are omitted or missing. The scenarios run side by
-side (`JOBS=<n>`, default two per CPU core; `JOBS=1` one by one): a full run takes about 2 minutes. `SCENARIO=x1` runs only
-the scenarios whose file name starts with `x1`. A full run takes ~4 min.
+**Shared UI scenarios.** `tests/ui/run.sh [ui]` runs every script in `tests/ui/scenarios` against a UI (a folder under
+`firmware/src`, default Brewdeck's `ui`, or a path to a UI folder) without a window, then prints the UI's status table:
+per feature of [ui-features.md](ui-features.md) done / partial / FAILED / missing / omitted / not checked yet / by hand,
+with Required features that are missing or failing listed first. It reads the UI's exceptions from `ui-features.txt` in
+its folder (format and rules: [Leaving features out](ui-features.md#leaving-features-out)) and writes `status.md`,
+`sheet.html` (the screenshots each scenario takes with `shot <caption>`, plus one at every failed check, for the checks
+done by looking), the logs and the UI's commands to `tests/ui/out/<emulator>/`. Each scenario names what it checks in a
+`# checks: X1` line, and is skipped when all of those are omitted or missing. The scenarios run side by side
+(`JOBS=<n>`, default two per CPU core; `JOBS=1` one by one): a full run takes about 2 minutes. `SCENARIO=x1` runs only
+the scenarios whose file name starts with `x1`.
 
 ## Building the firmware
 
@@ -152,18 +153,17 @@ To try the real thing against the latest published release, build a debug firmwa
 from GitHub. The screen then runs the release image, without the debug server.
 
 **Interfaces.** Each release also carries `catalog-esp32p4.txt`: the same two-line format, listing Brewdeck (`screen`)
-and every UI in `uis.json` that built against the release's core, each with its image file, size and SHA-256 and a
-file of pictures (`preview-<tag>-<name>.rgb565`: Ready, brewing and steam, 320 x 192 RGB565 each one after another,
-its own SHA-256; made by `tools/release-preview.sh` from the emulator; the screen downloads it only while the
-Interface page shows it)
-(`tools/uis.py catalog`, run by the release workflow in a job of its own: the UIs themselves are built without the
-key). The screen reads the catalogue first and falls back to `update-esp32p4.txt` for older releases. To try it
-without a release, sign a catalogue with the test key: put `screen.bin` and e.g. `ledger.bin` (release builds, `UI=`
-for the other), optionally `<name>.preview` (`tools/release-preview.sh`), in a folder, run `tools/uis.py catalog v0.9.0 esp32p4 <folder> <test key.pem> <out>`, serve `<out>`
-and use `/release?base=...`, then `/release?install=ledger` (or Menu > Interface). Holding the screen 5 s at start
-shows the start-up options (`core/recovery.cpp`, drawn by `core/recovery_view.cpp` with the core's own fonts from
-`tools/gen_core_font.py`; `sim/build-render-recovery.sh` renders each state): the other app slot, or the newest
-Brewdeck from the catalogue.
+and every UI in `uis.json` that built against the release's core, each with its image file, size and SHA-256 and a file
+of pictures (`preview-<tag>-<name>.rgb565`: Ready, brewing and steam, 320 x 192 RGB565 each one after another, its own
+SHA-256; made by `tools/release-preview.sh` from the emulator; the screen downloads it only while the Interface page
+shows it) (`tools/uis.py catalog`, run by the release workflow in a job of its own: the UIs themselves are built without
+the key). The screen reads the catalogue first and falls back to `update-esp32p4.txt` for older releases. To try it
+without a release, sign a catalogue with the test key: put `screen.bin` and e.g. `ledger.bin` (release builds, `UI=` for
+the other), optionally `<name>.preview` (`tools/release-preview.sh`), in a folder, run `tools/uis.py catalog v0.9.0
+esp32p4 <folder> <test key.pem> <out>`, serve `<out>` and use `/release?base=...`, then `/release?install=ledger` (or
+Menu > Interface). Holding the screen 5 s at start shows the start-up options (`core/recovery.cpp`, drawn by
+`core/recovery_view.cpp` with the core's own fonts from `tools/gen_core_font.py`; `sim/build-render-recovery.sh` renders
+each state): the other app slot, or the newest Brewdeck from the catalogue.
 
 The test key's public half goes in `include/update_test_key.h` (git-ignored, `UPDATE_TEST_PUBKEY_PEM`); without it a
 debug build accepts only the release key. Never publish a debug build's image: it carries the Wi-Fi password and the

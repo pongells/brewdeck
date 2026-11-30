@@ -202,7 +202,7 @@ static void live_state(const bd_machine *d, const LiveHeat *h, bool busy, const 
   set_tc(g_tare_lbl, g_can_tare ? COL_TEXT : COL_OUTLINE);
   if (busy) set_pill(COL_BLUE_BG, COL_BLUE, COL_BLUE, state);
   else if (h->heating)
-    set_pill(lv_color_hex(0x2A2210), COL_GOLD, COL_GOLD,
+    set_pill(COL_HEAT_BG, COL_GOLD, COL_GOLD,
              (h->heating_now ? h->rd : h->hold_rd) == 1 ? "Warming up" : "Heating");
   else if (h->rd == 4) set_pill(COL_CARD, COL_MUTED, COL_PALE_TX, "Standby");
   else if (h->rd == 0) set_pill(COL_CARD, COL_MUTED, COL_PALE_TX, "Waiting");
@@ -219,7 +219,6 @@ static void live_temp_water(const bd_machine *d) {
   if (d->temperature >= 99.95f) snprintf(b, sizeof b, "%.0f", d->temperature);
   else snprintf(b, sizeof b, "%.1f", d->temperature);
   set_text(g_temp_lbl, b);
-  set_tc(g_temp_lbl, COL_TEXT);
 
   // water tank
   bool low = d->water_level < 20;
@@ -241,7 +240,7 @@ static void live_temp_water(const bd_machine *d) {
 
 // the active profile's name, brew temperature and stop weight; the Profiles page and a waiting restore
 static void live_profile(const bd_machine *d) {
-  // profile (shown without the "(community)" suffix, as in the design) + scale
+  // profile (shown without the "(community)" suffix, as in the design)
   if (g_pend_id) {
     if (strcmp(d->profile_name, g_pend_name) == 0) g_pend_id = 0;          // confirmed by the machine
   }

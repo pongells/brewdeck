@@ -29,7 +29,7 @@ the example UI, scripts that fetch Brewdeck at a pinned release and build your U
 and CI for both boards. Press "Use this template", then follow its README.
 
 **Which Brewdeck you build against.** Pin a Brewdeck release tag, `v0.2.0` or later (v0.1.0 cannot build a UI from
-outside the repository; v0.3.0 builds its emulator but not its firmware, fixed after v0.3.0). Within API version 1 every newer release keeps your UI compiling and working (see
+outside the repository; v0.3.0 builds its emulator but not its firmware, fixed in v0.4.0). Within API version 1 every newer release keeps your UI compiling and working (see
 "Compatibility" in `brewdeck_core.h`), so moving to a newer release is a one-line change; the release notes say when
 the API gains something, and a new major version of the API would be announced there first. Building against `main`
 works too, but it can change under you.
@@ -146,7 +146,7 @@ Live values are meaningful only while `link == BD_LINK_ONLINE`.
 - **Without a graphics library:** draw RGB565 pixels into your own buffer and hand finished rectangles to
   `bd_display_flush(x1, y1, x2, y2, px)`; read touches with `bd_touch_read(&x, &y)`. `bd_display()` gives the size
   (800 x 480, landscape) and how many rows of a strip fit in fast memory.
-- **Interfaces** (`BD_HAS_UI_CATALOG`, ESP32-P4): `bd_ui_catalog()` lists the interfaces of the newest release (Brewdeck's own is `screen`; `current` marks the running one), `bd_ui_install(name)` installs one (same rules and progress as a release install). `bd_ui_preview(name)` gives its pictures once downloaded: `frames` of 320 x 192 RGB565 one after another (Ready, then brewing and steam when the release has them); ask only while you show them (asking starts the download) and copy them to keep them on screen. Your UI does not have to offer this: holding the screen for 5 s while it starts always boots the previous firmware. Optional (feature X9).
+- **Interfaces** (`BD_HAS_UI_CATALOG`, ESP32-P4): `bd_ui_catalog()` lists the interfaces of the newest release (Brewdeck's own is `screen`; `current` marks the running one), `bd_ui_install(name)` installs one (same rules and progress as a release install). `bd_ui_preview(name)` gives its pictures once downloaded: `frames` of 320 x 192 RGB565 one after another (Ready, then brewing and steam when the release has them); ask only while you show them (asking starts the download) and copy them to keep them on screen. Your UI does not have to offer this: holding the screen for 5 s while it starts always shows the core's start-up options (the previous firmware, or on the ESP32-P4 the newest Brewdeck installed over Wi-Fi). Optional (feature X9).
 - **Releases** (`BD_HAS_RELEASES`): `bd_release_info()` says whether a newer Brewdeck release is out (the core looks at start and once a day; `bd_seq_release()` changes with it), `bd_release_install()` installs it (refused with `BD_ERR_BUSY` while the machine is busy; progress as `BD_EV_UPDATE`). Ask for a confirmation first: the screen restarts. Optional (feature X8); ESP32-P4 only for now.
 - **Brightness:** `bd_set_backlight(level)`: 0 = off, 20-100 = the panel's dimmest useful level up to fully on (the board maps levels onto its panel in steps that look even; below 20 = 20). Dimming and turning the screen off when idle are up to your UI;
   `bd_ui_wake` tells you when the core wants it on.

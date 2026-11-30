@@ -7,6 +7,7 @@
 // never logged. The machine address page uses the same keyboard.
 #define NET_ROWS 8                                 // rows on the list page (the rest of the scan is cut)
 #define KEYS 32
+static void wifi_refresh(void);                     // the list, its note and the password page (below)
 static const uint32_t DOUBLE_TAP_MS = 400;          // shift tapped twice within this: caps lock
 static const uint32_t FORGET_ARM_MS = 3000;         // "Tap again to forget" waits this long
 enum { K_SHIFT = 19, K_BS = 27, K_LAYER = 28, K_SPACE = 29, K_DOT = 30, K_JOIN = 31 };
@@ -31,7 +32,7 @@ static EmptyState g_wl_empty;
 static lv_obj_t *g_wl_row[NET_ROWS], *g_wl_name[NET_ROWS], *g_wl_sub[NET_ROWS], *g_wl_bar[NET_ROWS][4];
 static lv_obj_t *g_wl_lock[NET_ROWS], *g_wl_chev[NET_ROWS], *g_wl_conn[NET_ROWS];
 static int g_wl_idx[NET_ROWS];                      // row -> index in g_nets, -1 = the connected network (not in scan)
-static lv_obj_t *g_pw_txt, *g_pw_cur, *g_pw_hint, *g_pw_join, *g_pw_join_l, *g_pw_eye, *g_pw_field_l;
+static lv_obj_t *g_pw_txt, *g_pw_hint, *g_pw_join, *g_pw_join_l, *g_pw_eye, *g_pw_field_l;
 static lv_obj_t *g_key[KEYS], *g_key_l[KEYS];
 // layout: row 0 10 keys, row 1 9, row 2 shift + 7 + backspace, row 3 layer + space + '.' + Join
 static const char *const KL[3][3] = {
@@ -58,9 +59,9 @@ void ui_set_wifi_scan(const bd_wifi_net *n, int count, bool scanning) {
 
 static void set_bars(int row, int rssi, bool cur) {
   const int n = rssi >= -60 ? 4 : rssi >= -67 ? 3 : rssi >= -75 ? 2 : 1;
-  for (int i = 0; i < 4; i++) set_bg(g_wl_bar[row][i], i < n ? (cur ? COL_GREEN : COL_TEXT) : lv_color_hex(0x2E2E33));
+  for (int i = 0; i < 4; i++) set_bg(g_wl_bar[row][i], i < n ? (cur ? COL_GREEN : COL_TEXT) : COL_BAR_OFF);
 }
-void wifi_refresh(void) {
+static void wifi_refresh(void) {
   if (!g_wl_note) return;
   set_text(g_wl_note, g_nets_scanning ? "Scanning..." : "2.4 GHz only");
   int r = 0;
@@ -114,11 +115,12 @@ static void pw_refresh(void) {
   if (g_kb_addr) {
     set_text(g_pw_hint, "A name (gaggiuino.local) or an IP address (192.168.1.50). Saved on this screen.");
     lv_obj_set_style_text_color(g_pw_hint, COL_MUTED, 0);
-  } else
-  set_text(g_pw_hint, g_wj_state == BD_JOIN_BUSY ? jb :
-                      g_wj_state == BD_JOIN_FAILED ? "Could not join. Wrong password? Check it and try again." :
-                      "Saved on this screen. The machine has its own Wi-Fi setting.");
-  if (!g_kb_addr) lv_obj_set_style_text_color(g_pw_hint, g_wj_state == BD_JOIN_FAILED ? COL_WARN : COL_MUTED, 0);
+  } else {
+    set_text(g_pw_hint, g_wj_state == BD_JOIN_BUSY ? jb :
+                        g_wj_state == BD_JOIN_FAILED ? "Could not join. Wrong password? Check it and try again." :
+                        "Saved on this screen. The machine has its own Wi-Fi setting.");
+    lv_obj_set_style_text_color(g_pw_hint, g_wj_state == BD_JOIN_FAILED ? COL_WARN : COL_MUTED, 0);
+  }
   tag(g_pw_hint, !g_kb_addr && g_wj_state == BD_JOIN_FAILED ? "info.wifi_error" : NULL);
   // key labels for the layer / shift state
   for (int r = 0, k = 0; r < 3; r++) {
@@ -174,7 +176,6 @@ void wifi_page_shown(int k) {
   set_hidden(g_wl_note, k != MP_WIFI);
   set_hidden(g_wl_scan, k != MP_WIFI);
   if (k == MP_WIFI) {
-    wifi_refresh();
     if (!g_nets_scanning) { g_nets_scanning = true; bd_wifi_scan(); }
     wifi_refresh();
   }
@@ -338,7 +339,7 @@ void build_wifi(lv_obj_t *m) {
   lv_obj_align(fr, LV_ALIGN_LEFT_MID, 116, 0);
   g_pw_txt = label(fr, "", F_ROW, COL_TEXT);
   lv_obj_add_event_cb(g_pw_txt, on_pw_key, LV_EVENT_KEY, NULL);
-  g_pw_cur = box(fr, 0, 0, 2, 24, COL_GOLD, 0);
+  box(fr, 0, 0, 2, 24, COL_GOLD, 0);           // the cursor
   g_pw_eye = box(f, 696, 8, 40, 40, COL_WELL, 10);
   make_button(g_pw_eye, COL_CARD);
   lv_obj_set_ext_click_area(g_pw_eye, 4);          // 40 px drawn, 48 px to tap

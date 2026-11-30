@@ -20,7 +20,7 @@ static ProfileList g_prof;
 static uint32_t g_pseq = 0, g_pseen = 0;
 static bd_profile_shape g_shape;
 static uint32_t g_sseq = 0, g_sseen = 0;
-static int g_why = BD_WHY_NONE;                       // offline reason (WHY_*)
+static int g_why = BD_WHY_NONE;                       // offline reason (BD_WHY_*)
 static char g_why_ip[16] = "";                     // address that did not answer (BD_WHY_NO_REPLY)
 // WebSocket data (ws.cpp): overlaid on the REST values in net_get() while fresh
 static WsSensor g_wss;

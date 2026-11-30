@@ -1,4 +1,4 @@
-// Tiny allocation-free JSON readers (no Arduino headers; see parse.h).
+// Tiny allocation-free JSON readers (no ESP-IDF headers; see parse.h).
 // Not a general JSON parser: looks up "key": in a known, flat-enough reply.
 #include <stdio.h>
 #include <stdlib.h>
@@ -86,7 +86,6 @@ void parse_status(const char *js, LiveData *d) {
   d->hot_water_active = flag(js, NULL, "hotWaterActive");
   d->scales_present = flag(js, NULL, "scalesPresent");
   text(js, NULL, "profileName", d->profile, sizeof d->profile);
-  text(js, NULL, "machineName", d->machine, sizeof d->machine);
   text(js, NULL, "operationMode", d->mode, sizeof d->mode);
   text(js, NULL, "coreVersion", d->core_ver, sizeof d->core_ver);
   text(js, NULL, "coreType", d->core_type, sizeof d->core_type);

@@ -47,7 +47,7 @@ static const uint32_t REVIEW_AFTER_MS = 3000;   // the review opens this long af
 lv_obj_t *g_rv, *g_rv_chart;
 static lv_obj_t *g_rv_res_w, *g_rv_res_t, *g_rv_close_t, *g_rv_tog[2], *g_rv_tog_l[2];
 static lv_obj_t *g_rv_v[4][2];
-// "vs Profile target": the profile's planned rest after the shot stopped (estimated, preview_plan), drawn dimmer
+// "Target" (the toggle): the profile's planned rest after the shot stopped (estimated, preview_plan), drawn dimmer
 static bd_shot_point g_rv_plan[240];
 static int g_rv_plan_n = 0;
 // review of a STORED shot (menu > Shot history): the same screen, fed with the shot the core loaded; its own profile

@@ -8,7 +8,7 @@
 #include "net.h"
 #include "stamp.h"
 
-// stored shots, profile shapes, Wi-Fi networks and the enum values are the API's own (live.h): handed over as they are
+// stored shots, profile shapes, Wi-Fi networks and the enum values are the API's own (brewdeck_core.h): handed over as they are
 
 static bd_machine g_m;
 static bd_network g_net;

@@ -28,7 +28,6 @@ typedef struct {
   char  act_profile[48];  // its name (raw)
   bool  commands_ready;   // WebSocket session up and d_act_prof received in it: commands can be sent
   char  profile[48];
-  char  machine[24];
   char  mode[20];         // HOME, BREW_AUTO, STEAM, FLUSH, DESCALE ...
   char  core_ver[16];     // machine's core firmware (REST coreVersion, e.g. "c929939"), "" = not known
   char  core_type[28];    // its board (REST coreType, e.g. "STM32U585-PCB-PCA")

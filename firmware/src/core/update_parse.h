@@ -1,6 +1,6 @@
 #pragma once
-// Pure helpers for firmware releases (update.cpp), host-tested: the signed description update-<chip>.txt
-// (tools/sign-update.sh) and version comparison.
+// Pure helpers for firmware releases (update.cpp), host-tested: the signed descriptions catalog-<chip>.txt /
+// update-<chip>.txt (tools/uis.py, tools/sign-update.sh) and version comparison.
 //   line 1: {"version":"v0.3.0","chip":"esp32p4","size":1503232,"sha256":"<64 hex>"}
 //   line 2: base64 of the DER ECDSA P-256 / SHA-256 signature of line 1 (without its newline)
 #include <stddef.h>

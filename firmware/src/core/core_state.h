@@ -1,13 +1,13 @@
 #pragma once
 // The core's state and events, shared by the device core (core.cpp) and the emulator's fake core (sim/emu.cpp):
 // takes data in the network code's types (live.h, pb.h) and keeps it as brewdeck_core.h hands it to the UI.
-// Portable (no Arduino). Not part of the UI API.
+// Portable (no ESP-IDF headers). Not part of the UI API.
 #include "brewdeck_core.h"
 #include "live.h"
 #include "pb.h"
 
 void cs_take_live(const LiveData *d, int link);         // machine state (bumps bd_seq_machine)
-void cs_set_why(int why);                               // WHY_*: kept with the machine state, set with the network info
+void cs_set_why(int why);                               // BD_WHY_*: kept with the machine state, set with the network info
 void cs_take_profiles(const ProfileList *l);
 void cs_take_shape(const bd_profile_shape *s);
 void cs_take_index(const WsShotIndex *ix);
@@ -21,7 +21,7 @@ void cs_notice(int type, const char *msg);
 void cs_prev_loaded(int state, const bd_shot *t);     // PREV_* (net.h)
 void cs_hist_loaded(int state, const bd_shot *s, const bd_profile_shape *sh, const bd_shot *prev, int prev_state);
 void cs_wifi_scan(const bd_wifi_net *n, int count, bool scanning);
-void cs_wifi_join(int state);                           // WIFI_JOIN_*
+void cs_wifi_join(int state);                           // BD_JOIN_*
 
 // commands: each command's whole rule set (checks, range, then the answer watched), shared by the device core and the
 // emulator's fake core, so the emulator runs the screen's rules. BD_OK = send it; else refused, nothing to send.

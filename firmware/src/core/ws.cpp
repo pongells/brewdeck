@@ -461,7 +461,7 @@ static void handle_frame(const uint8_t *f, size_t n, uint32_t *cnt) {
 // good (open, no close frame) when another client connects; other clients keep getting data.
 static const uint32_t SILENT_MS = 5000;
 
-static uint32_t g_frames, g_bytes, g_t_conn;   // per connection, logged on disconnect (debug)
+static uint32_t g_frames, g_bytes, g_t_conn;   // per connection, logged on disconnect
 
 static uint32_t g_sess_ip;                          // address of the running session
 

@@ -1,7 +1,7 @@
 #pragma once
 // Minimal protobuf decoding of the Gaggiuino WebSocket frames the screen reads (field numbers from Gaggiuino's
-// WebSocket docs, plus the few undocumented ones listed in docs/ws/README.md). Pure C++, no allocation, no Arduino:
-// host-testable. Unknown fields are skipped.
+// WebSocket docs, plus the few undocumented ones listed in docs/ws/README.md). Pure C++, no allocation, no ESP-IDF
+// headers: host-testable. Unknown fields are skipped.
 // proto3 leaves out zero/false values, so every struct starts zeroed and absent fields stay 0.
 #include <stddef.h>
 #include <stdint.h>
@@ -50,10 +50,10 @@ size_t pb_save_prof_cmd(uint32_t rev, uint8_t *out, size_t cap);   // bytes writ
 enum { PB_MODE_FLUSH = 2, PB_MODE_FLUSH_AUTO = 5, PB_MODE_HOME = 7 };
 size_t pb_opmode_cmd(int mode, uint8_t *out, size_t cap);   // bytes written (14), 0 = refused
 
-// d_settings (GaggiaSettingsDto, once on connect) carries MQTT credentials and API tokens. The ONLY thing taken from
-// it is the scale type: GaggiaSettingsDto.scales (field 4) ->
-// ScalesSettingsDto { forcePredictive = 1, hwScalesEnabled = 2, btScalesEnabled = 5 }. Every other field is skipped
-// without being copied; the caller must not log or keep the frame.
+// d_settings (GaggiaSettingsDto, once on connect) carries MQTT credentials and API tokens. Only four things are taken
+// from it, each by its own function below: the scale type (pb_scale_cfg: GaggiaSettingsDto.scales, field 4 ->
+// ScalesSettingsDto { forcePredictive = 1, hwScalesEnabled = 2, btScalesEnabled = 5 }), userRevision, the steam set
+// point and the versions. Every other field is skipped without being copied; the caller must not log or keep the frame.
 typedef struct { bool valid, force_predictive, hw_enabled, bt_enabled; } WsScaleCfg;
 bool pb_scale_cfg(const uint8_t *b, size_t n, WsScaleCfg *o);
 // d_settings: ONLY userRevision (field 10, a counter the machine checks on profile changes / saves; the web UI sends

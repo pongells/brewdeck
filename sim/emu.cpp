@@ -64,7 +64,7 @@ static const char *HELP =
     "       I idle screen now   M steam (recorded session)   R reload profiles   Esc/Q quit\n"
     "mouse = finger. Profile taps and weight changes go to the fake machine (printed here).\n"
     "stdin: key s | tap x y | drag x1 y1 x2 y2 | hold x y ms | click x y | button <label> | wait ms | save f.raw |\n"
-    "       savewin f.bmp | redraw | expect_no_cmd | expect_cmd <text> | # comment | quit\n"
+    "       savewin f.bmp | redraw | expect_no_cmd | expect_cmd <text> | # comment | quit   (all: docs/development.md)\n"
     "env:   EMU_DATA=<dir> other machine data   EMU_SHOT_CUT=s cut the shot   EMU_SHOT_PROFILE=id   EMU_IGNORE=1 the\n"
     "       machine ignores commands   EMU_FLUSHLOG=1 log big screen flushes   EMU_CMDLOG=<file> the UI's commands\n"
     "       EMU_NO_CATALOG=1 no release list until a check (Menu > Interface > Check now)\n";
@@ -1365,8 +1365,6 @@ static bool cmd_line(const char *l, uint32_t now, SDL_Keycode *key) {
   else if (sscanf(l, "save %399s", f) == 1) {
     FILE *o = fopen(f, "wb");
     if (o) { fwrite(g_fb, 2, W * H, o); fclose(o); printf("saved %s\n", f); }
-  } else if (sscanf(l, "savewin %399s", f) == 1) {
-    snprintf(g_savewin, sizeof g_savewin, "%s", f);
   } else if (!strncmp(l, "redraw", 6)) {
     lv_obj_invalidate(lv_screen_active());
     lv_obj_invalidate(lv_layer_top());
@@ -1593,7 +1591,6 @@ static void emu_setup(void) {
   g_m.scales_present = true;
   g_m.scale_type = BD_SCALE_BT;
   strcpy(g_m.mode, "HOME");
-  strcpy(g_m.machine, "gaggiuino");
   strcpy(g_m.core_ver, "c929939");                           // REST coreVersion / coreType on the machine
   strcpy(g_m.core_type, "STM32U585-PCB-PCA");
   strcpy(g_m.front_ver, "fake-front");                       // d_settings versions (real values not seen yet)

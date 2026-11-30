@@ -29,12 +29,12 @@ body:
     id: screen
     attributes:
       label: Screen
-      description: E.g. Gaggiuino Gen 3 screen, Sunton ESP32-8048S043 bought on its own.
+      description: E.g. Gaggiuino Gen 3 screen, Sunton ESP32-8048S043 bought on its own, Guition JC4880P443 (ESP32-P4).
   - type: input
     id: version
     attributes:
       label: Brewdeck version
-      description: Menu > About shows the build date; or the commit you built.
+      description: Menu > About > Brewdeck version (e.g. v0.4.0, or v0.4.0-3-gabc1234 between releases); or the commit you built.
   - type: input
     id: machine
     attributes:

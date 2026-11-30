@@ -46,7 +46,7 @@ runs:
           firmware/managed_components
           firmware/c6/build
           firmware/c6/managed_components
-        key: idf-builds-${{ inputs.builds-key }}-${{ steps.v.outputs.idf }}-${{ runner.os }}-${{ hashFiles('firmware/CMakeLists.txt', 'firmware/src/CMakeLists.txt', 'firmware/src/idf_component.yml', 'firmware/sdkconfig.base.*', 'firmware/sdkconfig.brewdeck.*', 'firmware/dependencies.lock.*') }}
+        key: idf-builds-${{ inputs.builds-key }}-${{ steps.v.outputs.idf }}-${{ runner.os }}-${{ hashFiles('firmware/CMakeLists.txt', 'firmware/src/CMakeLists.txt', 'firmware/src/idf_component.yml', 'firmware/sdkconfig.base.*', 'firmware/sdkconfig.brewdeck.*', 'firmware/dependencies.lock.*', 'firmware/c6/CMakeLists.txt', 'firmware/c6/sdkconfig.defaults*', 'firmware/c6/src/idf_component.yml', 'firmware/c6/dependencies.lock') }}
         restore-keys: idf-builds-${{ inputs.builds-key }}-${{ steps.v.outputs.idf }}-${{ runner.os }}-
     - if: inputs.save != 'true'
       uses: actions/cache/restore@v6
@@ -56,5 +56,5 @@ runs:
           firmware/managed_components
           firmware/c6/build
           firmware/c6/managed_components
-        key: idf-builds-${{ inputs.builds-key }}-${{ steps.v.outputs.idf }}-${{ runner.os }}-${{ hashFiles('firmware/CMakeLists.txt', 'firmware/src/CMakeLists.txt', 'firmware/src/idf_component.yml', 'firmware/sdkconfig.base.*', 'firmware/sdkconfig.brewdeck.*', 'firmware/dependencies.lock.*') }}
+        key: idf-builds-${{ inputs.builds-key }}-${{ steps.v.outputs.idf }}-${{ runner.os }}-${{ hashFiles('firmware/CMakeLists.txt', 'firmware/src/CMakeLists.txt', 'firmware/src/idf_component.yml', 'firmware/sdkconfig.base.*', 'firmware/sdkconfig.brewdeck.*', 'firmware/dependencies.lock.*', 'firmware/c6/CMakeLists.txt', 'firmware/c6/sdkconfig.defaults*', 'firmware/c6/src/idf_component.yml', 'firmware/c6/dependencies.lock') }}
         restore-keys: idf-builds-${{ inputs.builds-key }}-${{ steps.v.outputs.idf }}-${{ runner.os }}-

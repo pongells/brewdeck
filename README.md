@@ -61,9 +61,9 @@ A tour of every screen, with animations: **[User manual](docs/manual.md)**.
   is wrong, the screen says what (Wi-Fi out of range, wrong password, machine not answering) and offers the fix.
 - **Updates over Wi-Fi** (ESP32-P4, from v0.3.0): a newer Brewdeck release shows in Menu > About; Install
   downloads it, checks its signature and checksum, and keeps the old version as a fallback.
-- **Other interfaces** (ESP32-P4, from the next release): Menu > Interface lists the interfaces of the newest release,
-  such as [Ledger](https://github.com/pongells/brewdeck-ui-ledger), and installs one; holding the screen for 5 s
-  while it starts goes back to the previous one.
+- **Other interfaces** (ESP32-P4, from v0.4.0): Menu > Interface lists the interfaces of the newest release, such as
+  [Ledger](https://github.com/pongells/brewdeck-ui-ledger), and installs one. Holding the screen for 5 s while it
+  starts shows the start-up options: start as usual, the previous firmware, or (ESP32-P4) the newest Brewdeck.
 
 ## What Brewdeck sends to the machine
 
@@ -99,8 +99,8 @@ also send their log to a log server you set.
     touch. Pins and timings: [`firmware/src/board/s3/board.h`](firmware/src/board/s3/board.h).
   - the Guition JC4880P443 with an ESP32-P4, see [below](#esp32-p4-board).
 - **Machine**: a Gaggiuino machine with its Wi-Fi web UI, on the same 2.4 GHz network as the screen. Tested with one
-  machine (Gaggiuino core 8aaf6f0 on an STM32U585 board, release c929939: fine on the machine; only a *spare screen*
-  that received that update is locked, see below); a Gaggiuino update can change the protocol.
+  machine (Gaggiuino core 8aaf6f0 on an STM32U585 board, release c929939, then 11a5ca1: fine on the machine; only a
+  *spare screen* that received such an update is locked, see below); a Gaggiuino update can change the protocol.
   Brewdeck keeps one of the machine's three WebSocket connections open and shows up to 24 profiles.
 
 **The Sunton was tested on one unit only**: a spare Gaggiuino Gen 3 screen (the Sunton hardware above) that had not yet
@@ -213,7 +213,8 @@ git clone -b v5.5.6 --depth 1 --recurse-submodules --shallow-submodules https://
 esp-idf-v5.5.6/install.sh esp32s3,esp32p4,esp32c6
 ```
 
-`build.sh` finds it there (or set `IDF_PATH` to another folder) and loads its environment itself. The first build of
+`tools/install-idf.sh` does the same (the exact version `build.sh` uses, as CI does). `build.sh` finds it there (or
+set `IDF_PATH` to another folder) and loads its environment itself. The first build of
 each env downloads the components and compiles everything (a few minutes); later builds take about 30 s.
 
 Make the backup first (step 3 above, into `backup/` at the repository root), then:
@@ -257,7 +258,7 @@ How the parts fit together (board, core, UI, the network tasks, the emulator): [
 
 | Path | What |
 |---|---|
-| `firmware/src/core/` | the core: `brewdeck_core.h` (the API a UI is built on), `core.cpp` (setup, loop, settings), `core_state.cpp` (machine state, events, the command rules), the network task (`net.cpp`: finding the machine, REST; `wifi.cpp`: the screen's Wi-Fi; `net_data.cpp`: hand-over to the loop), the WebSocket (`ws.cpp`, decoder `pb.cpp`), REST parsers (`parse.cpp`), profile previews (`preview.cpp`), updates over Wi-Fi (`update.cpp`: finding and checking a release; `ota.cpp`: writing it, the trial and rollback), the debug web server (`debug_http.cpp`) |
+| `firmware/src/core/` | the core: `brewdeck_core.h` (the API a UI is built on), `core.cpp` (setup, loop, settings), `core_state.cpp` (machine state, events, the command rules), the network task (`net.cpp`: finding the machine, REST; `wifi.cpp`: the screen's Wi-Fi; `net_data.cpp`: hand-over to the loop), the WebSocket (`ws.cpp`, decoder `pb.cpp`), REST parsers (`parse.cpp`), profile previews (`preview.cpp`), updates over Wi-Fi (`update.cpp`: finding and checking a release; `ota.cpp`: writing it, the trial and rollback), the start-up options (`recovery.cpp`, drawn by `recovery_view.cpp` with the core's own fonts), the debug web server (`debug_http.cpp`) |
 | `firmware/src/board/` | the board layer: `common/` (start-up, GT911 touch, backlight, memory: shared by both boards; `board_core.h` is what the core uses), `s3/` (the Sunton ESP32-S3 RGB panel), `p4/` (the Guition ESP32-P4 DSI panel); each board folder has its `board.h` (pins) |
 | `firmware/src/ui_minimal/` | an example UI on the core API alone, to start your own from ([writing your own UI](docs/custom-ui.md)) |
 | `firmware/src/touchtest/`, `firmware/src/c6update/` | a touch test (a small UI, both boards), the P4 board's Wi-Fi chip updater |
@@ -265,7 +266,7 @@ How the parts fit together (board, core, UI, the network tasks, the emulator): [
 | `sim/` | emulator, renderer and recorded machine data |
 | `tests/` | host unit tests |
 | `docs/` | the [user manual](docs/manual.md) and its animations, [development](docs/development.md), the [architecture](docs/architecture.md), [writing your own UI](docs/custom-ui.md), the [design system](docs/design-system.md), [machine API notes](docs/gaggiuino-api.md), the [WebSocket protocol](docs/ws/README.md) |
-| `tools/` | release packaging (`make-release.sh`, `sign-update.sh` for updates over Wi-Fi), the list of outside UIs (`uis.py`, for `uis.json`), protocol listener, manual recorder, screenshot and screen recorder helpers, offline cup picture (`gen_cup.py`), a fake machine from the community profiles (`community_profiles.py`), font edge contrast (`font_contrast.py`) |
+| `tools/` | release packaging (`make-release.sh`, `sign-update.sh` for updates over Wi-Fi), the list of outside UIs (`uis.py`, for `uis.json`), protocol listener, manual recorder, screenshot and screen recorder helpers, offline cup picture (`gen_cup.py`), a fake machine from the community profiles (`community_profiles.py`), font edge contrast (`font_contrast.py`), the core's font (`gen_core_font.py`), the ESP-IDF installer (`install-idf.sh`), interface pictures for releases (`release-preview.sh`), frame-time check (`frames.sh`), Wi-Fi signal log (`rssi_log.sh`), a log server (`logserver.py`, `victorialogs/`) |
 
 Debug builds (`ui-debug`, `ui-p4-debug`) add a small web server for screenshots, a screen recorder and remote touch; it has no
 password, so use them only on a network you trust ([development](docs/development.md#debug-web-server)).
@@ -281,8 +282,8 @@ Plans, not promises:
 
 - **Updates over Wi-Fi**: done for the ESP32-P4 (v0.3.0); the ESP32-S3 needs its memory first
   ([#3](https://github.com/pongells/brewdeck/issues/3)).
-- **Switching between UIs** from the screen itself ([#5](https://github.com/pongells/brewdeck/issues/5)): built for
-  the ESP32-P4, in the next release.
+- **Switching between UIs** from the screen itself ([#5](https://github.com/pongells/brewdeck/issues/5)): done for
+  the ESP32-P4 (v0.4.0).
 - Maybe: **sounds**, off by default: a beep before the pressure release, perhaps when a shot ends. The ESP32-P4 board
   has a speaker output; the ESP32-S3 board needs a small piezo added.
 - Maybe, for fun: **a camera on the ESP32-P4**, watching the shot pour, or taking a picture of you waiting for

@@ -58,7 +58,7 @@ void ui_test_open_temp_editor(void);
 void ui_test_key(char key);       // '0'-'9', '.', or 'b' for backspace
 void ui_test_done(void);
 void ui_test_cancel(void);
-void ui_test_step(int tenths);    // +/- target weight in tenths of a gram
+void ui_test_step(int tenths);    // +/- stop weight in tenths of a gram
 void ui_test_cursor(int on);
 void ui_test_profiles(int open, int all);   // open / close the profile picker; all: ignored (one list)
 void ui_test_idle(void);          // go to the idle screen now (the next touch wakes it)
@@ -71,8 +71,7 @@ const char *ui_bench_show(int i);   // debug benchmark: show screen i (0..), NUL
 void ui_bench_glow(bool on);        // debug benchmark: the pressure-release glow held at 60 % / off
 void ui_test_home(void);          // close menu, picker, editor, idle, brewing/review: back to Ready (emulator)
 void ui_test_wifi_password(const char *ssid);   // menu > Wi-Fi password page for this network
-void ui_test_menu(int page);      // -2 close, -1 menu list, 0 Display, 1 Scale, 2 Wi-Fi, 3 About, 4 Wi-Fi details,
-                                  // 6 machine address, 7 shot history
+void ui_test_menu(int page);      // -2 close, -1 menu list, else a page MP_* (ui_int.h)
 void ui_test_review(int mode, int t10);     // shot review: 0 vs profile target, 1 vs previous shot; scrubber at t10
 
 #ifdef __cplusplus

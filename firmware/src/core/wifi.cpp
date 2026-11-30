@@ -437,7 +437,7 @@ static bool wifi_join_step(void) {
 }
 
 // requests from the UI task: forget, try again, the built-in network after 30 s, roaming. Network task only.
-// idle: nothing running on the machine and no review / shot lookup open. True = the link was restarted (forget).
+// idle: nothing running on the machine and no review / shot lookup open. True = the link was restarted (a join or forget ran).
 bool wifi_step(bool idle) {
   drop_step();
   wifi_info_step();

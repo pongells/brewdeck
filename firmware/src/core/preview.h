@@ -25,7 +25,7 @@ void  preview_phase_lengths(const bd_profile_shape *sh, float out[BD_MAX_PHASES]
 // `spent` s into it, as shot points (t from t0_10 in 0.1 s; tp/tf x10, the rest 0) with the preview's estimated
 // phase lengths and ramp rules. tp0/tf0 = the targets at the stop (start of a phase without a start value).
 // w0 = weight at the stop (g); the plan ends when the estimated weight reaches the profile's stop weight
-// (sh->weight; preview_plan_rate per phase), else at the end of the last phase.
+// (sh->stop_weight; preview_plan_rate per phase), else at the end of the last phase.
 // Returns the number of points (0 = nothing left or no profile).
 int preview_plan(const bd_profile_shape *sh, int ph, float spent, int t0_10, int tp0, int tf0, float w0,
                  bd_shot_point *out, int cap);

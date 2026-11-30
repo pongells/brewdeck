@@ -10,10 +10,14 @@ sim/render_recovery
 sim/emu
 sim/obj-emu/
 sim/web/obj/
-sim/web/dist/
 sim/out/
-# output of tools/record.sh and tools/screenshot.sh
+# output of tools/record.sh, tools/screenshot.sh, tools/rssi_log.sh, tools/logserver.py, tools/victorialogs
 rec-*/
+screen-*.png
+screen-*.bmp
+rssi-*.csv
+logs/
+tools/victorialogs/data/
 # firmware: idf.py build folders (build.sh: build/<env>, with each env's sdkconfig) and fetched components
 firmware/build/
 *.bin
@@ -32,7 +36,6 @@ firmware/c6/managed_components/
 .DS_Store
 sim/emu-*
 backup/
-node_modules/
 __pycache__/
 *.pyc
 .vscode/

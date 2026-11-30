@@ -28,9 +28,10 @@ Prerequisites, the other tools and the debug builds: [docs/development.md](docs/
 at the renders or the emulator and include a screenshot in the pull request; if the user manual's animations change,
 `python3 tools/gen_manual.py` re-records them.
 
-Every pull request runs the unit tests, the renders, the release and debug firmware builds for both boards, the
-example UI (firmware and emulator), the touch test, the web demo and the P4 C6 updater automatically; the renders are
-attached to the run.
+Every pull request runs the unit tests, the renders (with the core's start-up options), the shared UI scenarios on
+Brewdeck's UI and the example UI, the release and debug firmware builds for both boards, the example UI and a UI from
+outside the repository (firmware and emulator), the touch test, the web demo and the P4 C6 updater automatically;
+the renders and scenario logs are attached to the run.
 
 ## Hardware
 

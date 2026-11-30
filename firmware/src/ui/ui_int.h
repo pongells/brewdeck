@@ -113,7 +113,6 @@ extern lv_obj_t *g_cursor;
 extern bool g_cursor_on;
 extern lv_obj_t *g_pill, *g_pill_dot, *g_pill_lbl;
 extern lv_obj_t *g_tank, *g_tank_fill, *g_tank_lbl, *g_tank_pct;
-extern lv_obj_t *g_ready;
 void ready_cover(void);   // hide Ready while brewing, the review or steam covers it
 extern lv_obj_t *g_prof_lbl;
 extern lv_obj_t *g_temp_lbl;
@@ -254,7 +253,7 @@ void ntc_release(const char *version);   // a newer Brewdeck release, listed onc
 void build_notif(void);
 void build_frame(void);
 
-// ---- screens/menu.cpp: the menu and its Display, Scale, About pages -------------------------------------------------
+// ---- screens/menu.cpp: the menu, its Display, Scale, About pages and the Interface pages ---------------------------
 extern lv_obj_t *g_menu;
 extern lv_obj_t *g_menu_page[MENU_PAGES];
 extern int g_menu_cur;
@@ -282,7 +281,6 @@ extern bool g_shift;
 extern bool g_caps;
 extern int g_layer;
 extern lv_obj_t *g_fg_btn, *g_fg_lbl;
-void wifi_refresh(void);
 void wifi_page_shown(int k);
 void open_address_page(void);
 void on_addr_row(lv_event_t *e);

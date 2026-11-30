@@ -1,7 +1,7 @@
-# Brewdeck's ESP-IDF settings for the ESP32-S3 (Sunton board, N16R8), on top of the stock Arduino libraries' settings
-# for the chip (framework-arduinoespressif32-libs/esp32s3/sdkconfig, read as they are: CMakeLists.txt).
+# Brewdeck's ESP-IDF settings for the ESP32-S3 (Sunton board, N16R8), on top of sdkconfig.base.esp32s3 (CMakeLists.txt
+# reads both, that one first).
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_app3M_fat9M_16MB.csv"
-# The stock settings are for quad PSRAM; this module has octal PSRAM (the libraries' qio_opi variant differs in these)
+# ESP-IDF's default is quad PSRAM; this module has octal PSRAM
 CONFIG_SPIRAM_MODE_OCT=y
 # CONFIG_SPIRAM_MODE_QUAD is not set
 CONFIG_SPIRAM_BOOT_HW_INIT=y
@@ -34,13 +34,10 @@ CONFIG_LCD_RGB_ISR_IRAM_SAFE=y
 CONFIG_LCD_RGB_RESTART_IN_VSYNC=y
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 # CONFIG_COMPILER_OPTIMIZATION_SIZE is not set
-CONFIG_FREERTOS_HZ=1000
 # Task stacks trimmed to what they use (measured, debug GET /tasks), for internal RAM: esp_timer used < 0.5 of 8 KB,
 # mdns ~1.7 of 4 KB
 CONFIG_ESP_TIMER_TASK_STACK_SIZE=4096
 CONFIG_MDNS_TASK_STACK_SIZE=3072
-# Start from our app_main (src/core/main.cpp), not Arduino's setup() / loop()
-# CONFIG_AUTOSTART_ARDUINO is not set
 # The flush writes the frame buffer back with esp_cache_msync (board_s3.cpp), which masks interrupts while it works:
 # in 8 KB chunks, so the panel's bounce-buffer refill (~0.5 ms per buffer) is never held off long enough to jump
 CONFIG_ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS=y

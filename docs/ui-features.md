@@ -1,8 +1,7 @@
 # UI features and checks
 
-**Draft.** Partly built: `tests/ui/run.sh` runs the scenarios and prints a UI's status table (see
-[development.md](development.md)). Scenarios exist for B1, B4, B7, M1, M3, N1, O1, O3, O4, O5, U1, V4, X1 and X3;
-Brewdeck's own UI has the tags below.
+`tests/ui/run.sh` runs the scenarios in `tests/ui/scenarios` and prints a UI's status table (see
+[development.md](development.md)); each scenario names the features it checks. Brewdeck's own UI has the tags below.
 
 This is the list of what a UI on Brewdeck's core is expected to do, and how each item is checked. Every UI
 (Brewdeck's own, Ledger, yours) is themed completely its own way, so nothing here says how a screen looks. It says what
@@ -203,16 +202,16 @@ Shown means visible (not hidden, on the screen, not fully transparent) with no o
 A missing tag is reported as **missing feature**, not as a failure, so the run fills in the UI's status table.
 Required features that are missing are listed first. The screenshots of every scenario go on one contact sheet per UI.
 
-**Tags (proposed).** The tag set is part of the public contract and versioned with the API.
+**Tags.** The tag set is part of the public contract and versioned with the API.
 
 | Kind | Tags |
 |---|---|
-| Screens | `screen.ready`, `screen.brewing`, `screen.review`, `screen.steam`, `screen.offline`, `screen.profiles`, `screen.keypad`, `screen.history`, `screen.notices`, `screen.menu`, `screen.wifi`, `screen.wifi_details`, `screen.password`, `screen.machine_address`, `screen.scale`, `screen.display`, `screen.about`, `screen.idle`, `screen.originals` (a profile's original values), `screen.update` (a firmware update arriving) |
+| Screens | `screen.ready`, `screen.brewing`, `screen.review`, `screen.steam`, `screen.offline`, `screen.profiles`, `screen.keypad`, `screen.history`, `screen.notices`, `screen.menu`, `screen.wifi`, `screen.wifi_details`, `screen.password`, `screen.machine_address`, `screen.scale`, `screen.display`, `screen.about`, `screen.idle`, `screen.originals` (a profile's original values), `screen.update` (a firmware update arriving), `screen.interface`, `screen.interface_detail` |
 | Values (a label, or an object whose first label child holds the text) | `value.state`, `value.boiler_temp`, `value.profile`, `value.pressure`, `value.scale`, `value.water`, `value.brew_temp`, `value.stop_weight`, `value.weight`, `value.shot_time`, `value.offline_reason`, `value.clock`, `value.update_title`, `value.update_progress` |
 | Warnings (checked visible / hidden) | `warn.pressure`, `warn.no_scale`, `warn.refill`, `warn.release` |
-| Information | `info.unofficial`, `info.notice`, `info.update`, `info.refusal`, `info.wifi_error` |
-| Actions | `action.temp_up`, `action.temp_down`, `action.weight_up`, `action.weight_down`, `action.done` (a keypad or editor), `action.reset`, `action.originals.<id>` (an edited profile's originals), `action.restore`, `action.keep`, `action.profiles`, `action.menu` (the menu or settings, from Ready), `action.notices`, `action.flush`, `action.close`, `action.back`, `action.join`, `action.forget`, `action.use`, `action.retry`, `action.wifi_settings`, `action.machine_address` |
-| Rows and inputs | `row.profile.<id>`, `row.wifi.<name>`, `input.password`, `input.address` |
+| Information | `info.unofficial`, `info.notice`, `info.update`, `info.refusal`, `info.wifi_error`, `info.release` |
+| Actions | `action.temp_up`, `action.temp_down`, `action.weight_up`, `action.weight_down`, `action.done` (a keypad or editor), `action.reset`, `action.originals.<id>` (an edited profile's originals), `action.restore`, `action.keep`, `action.profiles`, `action.menu` (the menu or settings, from Ready), `action.notices`, `action.flush`, `action.close`, `action.back`, `action.join`, `action.forget`, `action.use`, `action.retry`, `action.wifi_settings`, `action.machine_address`, `action.release_install`, `action.interface`, `action.interface_check`, `action.interface_install`, `action.interface_pic_ready` / `_brewing` / `_steam` |
+| Rows and inputs | `row.profile.<id>`, `row.wifi.<name>`, `row.interface.<n>` (0 = the first listed), `list.interface`, `input.password`, `input.address` |
 
 A screen counts as shown when its tagged object is visible and nothing opaque covers it. A UI that puts several
 features on one object can give it one tag and the others through a hidden child, as long as it stays visible

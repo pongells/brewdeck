@@ -28,6 +28,7 @@ jobs:
         with:
           fetch-depth: 0          # the tags: the firmware's version comes from git describe
       - name: Unit tests
+        if: matrix.board == 's3'   # once per release, not per board
         run: tests/run.sh
       - uses: ./.github/actions/esp-idf
         with:
