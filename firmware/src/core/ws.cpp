@@ -116,6 +116,7 @@ static const size_t PROF_CAP = 4096, CMD_CAP = 4096 + 64;
 // d_settings userRevision (pb_user_revision; WS task only): sent back with every profile change and save, as the
 // web UI does. 0 until the machine reports one (the web UI's default too); kept across reconnects
 static uint32_t g_user_rev;
+static bool g_rev_logged;                           // logged once per connection, then on each change
 // requests come from the UI task, the WS task takes them: name and values are handed over under g_req_mux
 static portMUX_TYPE g_req_mux = portMUX_INITIALIZER_UNLOCKED;
 static volatile uint32_t g_w_req;                   // clock_ms() of the request, 0 = none
@@ -435,9 +436,12 @@ static void handle_frame(const uint8_t *f, size_t n, uint32_t *cnt) {
     // revision (pb_user_revision, sent back with profile changes) are decoded; nothing else of it is logged or
     // kept, the frame buffer is overwritten by the next frame
     uint32_t rev;
-    if (pb_user_revision(d, dl, &rev) && rev != g_user_rev) {
+    // absent = 0 (protobuf leaves zeros out)
+    if (!pb_user_revision(d, dl, &rev)) rev = 0;
+    if (!g_rev_logged || rev != g_user_rev) {
       Log.printf("ws: settings revision %u (was %u)\n", (unsigned)rev, (unsigned)g_user_rev);
       g_user_rev = rev;
+      g_rev_logged = true;
     }
     uint32_t steam;
     if (pb_steam_set(d, dl, &steam)) net_ws_steam_set(steam);
@@ -564,6 +568,7 @@ static void task(void *) {
     if (c.connect(ip, 80, 3000) && handshake(c, ip)) {
       c.set_nodelay(true);
       Log.println("ws: connected");
+      g_rev_logged = false;
       backoff = 2000;
       g_sess_ip = ip;
       session(c);
