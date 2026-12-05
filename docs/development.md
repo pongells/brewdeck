@@ -56,7 +56,8 @@ top to bottom in that order; `expect_touch_targets <px>` that every shown object
 handler) is at least px square, its extra click area included. `expect_text` looks at all the shown labels under the
 tagged object; `expect_no_text <tag> <a|b> [ms]` checks it holds none of them. `expect_cmds <n> <command ...>`: 1 to n
 commands of that kind since the previous check, the last one starting with that text (a burst of taps). Fake machine:
-`machine mode <MODE>` (FLUSH, DESCALE, HOME), `machine hotwater on|off`, `machine stopweight <g>` (the active profile
+`machine mode <MODE>` (FLUSH, DESCALE, HOME), `machine switch on|off` (the brew switch: on starts the recorded shot,
+which stops by itself with the switch left on; off stops a playing shot), `machine hotwater on|off`, `machine stopweight <g>` (the active profile
 changed elsewhere; 0 = none). `release v0.3.0` makes a newer release known (`release none`: up to date; Install plays
 the update below as a download). `update` plays a firmware update arriving over Wi-Fi (`BD_EV_UPDATE`: 1.6 MB in 6 s,
 installed, the page closes 2.5 s later as at the restart); `update stop` fails it at 38 %.

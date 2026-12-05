@@ -126,7 +126,8 @@ tap).
 - **Drag on the chart** to move the scrubber: the row under the chart shows the values at that moment (dashed value
   after the slash).
 - **Close** returns to Ready (or to the list, for a shot opened from Shot history); after 60 seconds untouched it
-  closes by itself.
+  closes by itself. When the shot stopped by itself (stop weight, end of the profile), switching the brew switch off
+  also returns to Ready; a shot you ended with the switch keeps its review.
 - Older shots: Menu > **Shot history** lists the newest 50 shots stored on the machine; tap one to review it (only
   while the machine is online and idle; otherwise the row says *Machine offline* or *Machine busy*).
 

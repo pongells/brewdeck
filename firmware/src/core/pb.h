@@ -12,6 +12,7 @@ typedef struct {                // SensorStateSnapshotDto  (action d_sensor_snap
   bool  brew_active, steam_active, hot_water;
   float temperature, pressure, pump_flow, weight_flow, weight;
   int   water_level;            // percent
+  bool  brew_switch;            // brewSwitchActive (12): the brew switch is on
 } WsSensor;
 
 typedef struct {                // SystemStateDto  (action d_sys_state, ~3/s)

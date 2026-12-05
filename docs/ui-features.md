@@ -98,6 +98,7 @@ it leaves a feature out on purpose: [Leaving features out](#leaving-features-out
 | V3 | Scrub through the shot | Optional | Look | |
 | V4 | The review can be closed, and closes by itself | Required | Test | `action.close`: `screen.ready`; 60 s untouched: `screen.ready` |
 | V5 | Shot history, tap to review a stored shot | Optional | Tag | `screen.history` |
+| V6 | Brew switch off after a shot that stopped by itself goes back to Ready | Optional | Test | the shot stops with the switch on, then off: `screen.ready`; a shot ended with the switch keeps `screen.review` |
 
 ## Steam, flush
 

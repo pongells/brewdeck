@@ -10,6 +10,10 @@ which changes only when a custom UI would need changes.
 
 ## Unreleased
 
+- After a shot that stopped by itself (stop weight, end of the profile), switching the brew switch off goes back to
+  Ready. A shot ended with the switch keeps its review, which closes as before. UI API: `bd_machine.brew_switch`
+  (`BD_HAS_BREW_SWITCH`).
+
 ## v0.5.0 (2026-11-30)
 
 On the ESP32-P4 board, install it from the screen: Menu > About > Install (tap twice). On the ESP32-S3, by USB as

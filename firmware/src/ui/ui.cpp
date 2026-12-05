@@ -334,6 +334,7 @@ void ui_set_live(const bd_machine *d) {
   g_menu_live = *d;
   g_menu_link = link;
   if (!live_link(link)) return;
+  br_switch(d->brew_switch);
   const LiveHeat h = live_heat(d);
   bool busy;
   const char *state = live_activity(d, &busy);

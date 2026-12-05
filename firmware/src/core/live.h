@@ -18,6 +18,7 @@ typedef struct {
   // 5 STEAMING, 6 FLUSHING, 7 MAINTENANCE; -1 = not reported (then the screen's temperature rule is used)
   int   readiness;
   bool  brew_active;
+  bool  brew_switch;      // the brew switch is on (brewSwitchActive); stays on after a shot that stopped by itself
   bool  steam_active;
   bool  hot_water_active;
   bool  scales_present;

@@ -37,6 +37,12 @@ int main(int, char **argv) {
   CHECK(pb_shot(d, dl, &h));
   CHECK(h.time10 == 255 && h.pressure10 == 66 && h.pump_flow10 == 10 && h.weight_flow10 == 13 && h.temperature10 == 900 && h.weight10 == 211 && h.water10 == 518 && h.target_temp10 == 900 && h.target_flow10 == 15 && h.target_pressure10 == 67 && h.phase == 11);
   CHECK(!pb_shot(d, dl - 2, &h));   // cut inside the unknown field: reported as malformed
+  {   // sensor: brewActive (1) off, brewSwitchActive (12) on: a shot that stopped by itself, switch still on
+    std::vector<uint8_t> v; vput(v, 1 << 3); vput(v, 0); vput(v, 11 << 3); vput(v, 1); vput(v, 12 << 3); vput(v, 1);
+    WsSensor ss;
+    CHECK(pb_sensor(v.data(), v.size(), &ss) && !ss.brew_active && ss.brew_switch);
+    CHECK(pb_sensor(v.data(), 4, &ss) && !ss.brew_switch);   // field 12 absent (false in proto3): off
+  }
   // the fixed commands, byte for byte (what the machine's web UI sends)
   static const uint8_t tare[] = {0x0A, 11, 'c', '_', 't', 'a', 'r', 'e', '_', 'p', 'e', 'n', 'd', 0x12, 2, 0x10, 1};
   CHECK(PB_TARE_CMD_LEN == sizeof tare && !memcmp(PB_TARE_CMD, tare, sizeof tare));

@@ -103,6 +103,8 @@ bool pb_sensor(const uint8_t *b, size_t n, WsSensor *o) {
       }
     } else if (wt == 0 && no == 10) {
       o->water_level = (int)varint(&r);
+    } else if (wt == 0 && no == 12) {
+      o->brew_switch = varint(&r) != 0;
     } else {
       skip(&r, wt);
     }

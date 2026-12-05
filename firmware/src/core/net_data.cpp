@@ -114,6 +114,7 @@ bool net_get(LiveData *out, int *link) {
     out->weight = g_wss.weight;
     out->water_level = g_wss.water_level;
     out->brew_active = g_wss.brew_active;
+    out->brew_switch = g_wss.brew_switch;
     out->steam_active = g_wss.steam_active;
     out->hot_water_active = g_wss.hot_water;
   }

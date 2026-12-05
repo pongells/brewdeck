@@ -103,6 +103,8 @@ typedef struct {
   char  update[32];               // its release name ("" = not given)
   // versions (Menu > About); "" = not known
   char  core_version[16], core_board[28], screen_version[28], web_version[28];
+  bool  brew_switch;              // the brew switch is on (BD_HAS_BREW_SWITCH). It stays on after a shot that stopped by
+                                  // itself (stop weight, end of the profile) until it is switched off
 } bd_machine;
 
 // ---- profiles -----------------------------------------------------------------------------------------------------
@@ -341,6 +343,7 @@ typedef enum { BD_UPDATE_NONE = 0, BD_UPDATE_RECEIVING, BD_UPDATE_INSTALLED, BD_
 #define BD_HAS_UPDATE_EVENT 1   // additions within API 1.x come with a macro: a UI can still build against an older core
 #define BD_HAS_RELEASES 1       // bd_release_*, bd_event.u.update.version
 #define BD_HAS_UI_CATALOG 1     // bd_ui_catalog, bd_ui_install
+#define BD_HAS_BREW_SWITCH 1    // bd_machine.brew_switch
 
 typedef struct {
   bd_event_type type;

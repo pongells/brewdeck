@@ -516,6 +516,7 @@ static void start_shot(void) {
   g_shot_i = 0;
   g_shot_t0 = SDL_GetTicks();
   g_shot_on = true;
+  g_m.brew_switch = true;
   g_m.weight = 0;
   printf("shot started\n");
 }
@@ -565,7 +566,7 @@ static lv_timer_t *g_release_t = NULL;     // the pressure-release sequence (t_r
 static void release_cancel(void) { if (g_release_t) { lv_timer_delete(g_release_t); g_release_t = NULL; } }
 static void a_ready(void) {
   release_cancel();
-  g_shot_on = false; g_m.brew_active = false; g_m.pressure = 0;
+  g_shot_on = false; g_m.brew_active = false; g_m.brew_switch = false; g_m.pressure = 0;
   g_offline = g_nowifi = g_no_cfg = g_wifi_auth = false;
   snprintf(g_mhost, sizeof g_mhost, "%s", "gaggiuino.local");
   g_m.steam_active = false; strcpy(g_m.mode, "HOME");
@@ -585,8 +586,10 @@ static void a_screen_off(void) { a_ready(); ui_test_screen_off(); }
 static void a_profiles(void) { go_home(); ui_test_profiles(1, 0); }
 static void a_weight(void) { go_home(); ui_test_open_editor(); }
 static void a_temp(void) { go_home(); ui_test_open_temp_editor(); }
-// a shot that is playing stops (as when the brew switch goes off)
+// the brew switch goes off: a shot that is playing stops. The recorded shot ends by itself with the switch left on
+// (as at the stop weight), so this is also the switch-off after such a shot.
 static void stop_shot(void) {
+  g_m.brew_switch = false;
   if (!g_shot_on) return;
   g_shot_on = false; g_m.brew_active = false; g_m.pressure = 0; g_speed = 1;
   printf("shot stopped\n");
@@ -1437,6 +1440,9 @@ static bool cmd_line(const char *l, uint32_t now, SDL_Keycode *key) {
     g_no_cmds = !strncmp(l + 17, "off", 3);
   } else if (!strncmp(l, "machine mode ", 13)) {   // machine mode FLUSH / DESCALE / HOME: the mode it reports
     snprintf(g_m.mode, sizeof g_m.mode, "%s", l + 13);
+  } else if (!strncmp(l, "machine switch ", 15)) {   // the brew switch: on starts a shot, off stops it
+    if (!strncmp(l + 15, "on", 2)) { machine_up(); steam_stop(); release_cancel(); g_heating = false; start_shot(); }
+    else stop_shot();
   } else if (!strncmp(l, "machine hotwater ", 17)) {   // on / off: hot water running
     g_m.hot_water_active = !strncmp(l + 17, "on", 2);
   } else if (!strncmp(l, "update", 6) && (!l[6] || l[6] == ' ')) {   // a firmware update arriving ("update stop": it fails)

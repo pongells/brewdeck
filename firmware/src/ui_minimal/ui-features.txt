@@ -38,6 +38,7 @@ V2    omitted   example: no review
 V3    omitted   example: no review
 V4    missing   no review to close
 V5    omitted   example: no history
+V6    omitted   example: no review
 M1    missing   no steam screen (mode, temperature and pressure as text)
 M2    omitted   example: kept short
 M3    missing   no cooling state

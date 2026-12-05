@@ -82,6 +82,7 @@ void parse_status(const char *js, LiveData *d) {
   d->warmup_remaining = (int)num(js, NULL, "warmupRemainingSeconds", 0);
   d->readiness = (int)num(js, NULL, "readinessState", -1);
   d->brew_active = flag(js, NULL, "brewActive");
+  d->brew_switch = flag(js, NULL, "brewSwitchActive");
   d->steam_active = flag(js, NULL, "steamActive");
   d->hot_water_active = flag(js, NULL, "hotWaterActive");
   d->scales_present = flag(js, NULL, "scalesPresent");

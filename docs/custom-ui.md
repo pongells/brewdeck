@@ -113,7 +113,7 @@ void bd_ui_wake(void);                 // the core wants the screen on (a shot, 
 
 | Call | What | Changes when |
 |---|---|---|
-| `bd_machine_state()` | link, live values (temperature, pressure, weight, water), readiness, mode, scale, the active profile as it runs, versions | `bd_seq_machine()` |
+| `bd_machine_state()` | link, live values (temperature, pressure, weight, water), readiness, mode, scale, the brew switch (`BD_HAS_BREW_SWITCH`), the active profile as it runs, versions | `bd_seq_machine()` |
 | `bd_profile_list()` | up to 24 profiles (the first 24 the machine reports; more are left out): name, active, stop weight, brew temperature, last used | `bd_seq_profiles()` |
 | `bd_active_shape()` | the active profile's phases | `bd_seq_shape()` |
 | `bd_profile_preview()` | those phases as polylines for a box of your size (pressure, flow, and their limits) | (computed on call) |

@@ -35,7 +35,7 @@ Measured with `tools/ws_listen.py` (receive only), machine idle in HOME:
 
 | action | rate | size | payload |
 |---|---|---|---|
-| `d_sensor_snap` | 3.3/s (median gap 300 ms) | 54 B | SensorStateSnapshotDto: temperature, pressure, flows, weight, waterLevel, brew/steam flags |
+| `d_sensor_snap` | 3.3/s (median gap 300 ms) | 54 B | SensorStateSnapshotDto: temperature, pressure, flows, weight, waterLevel, brew/steam flags, brewSwitchActive |
 | `d_sys_state` | 2.7/s | 276 B | SystemStateDto: operationMode, tarePending, readiness, warmup, persistedActiveProfileId |
 | `d_esp_mem`, `d_pump_cal_progr` | 1/s | ~30 B | ESP heap stats, pump calibration progress |
 | `d_act_prof`, `d_settings`, `d_prof_dict`, `d_shot_hist_index`, `d_service_log` | once on connect | 0.2-2 KB | active profile (full), all settings, profile id+name list, shot history index |

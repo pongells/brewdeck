@@ -198,6 +198,7 @@ extern lv_obj_t *g_rv;
 extern lv_obj_t *g_rv_chart;
 void br_hide(void);
 void br_steam_started(void);
+void br_switch(bool on);   // the brew switch, while online
 void rv_values(void);
 void rv_axis(void);
 void rv_toggle_style(void);

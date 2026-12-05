@@ -26,7 +26,7 @@ and the fields the docs do not list are in [ws/README.md](ws/README.md). Tested 
 
 | Request | Answer and quirks |
 |---|---|
-| `GET /api/system/status` | an array with one flat object, numbers often as strings ([sample](../sim/data/status.json)). Brewdeck reads temperature, targetTemperature, pressure, weight, waterLevel (%), profileName, machineName, operationMode, brewActive, steamActive, hotWaterActive, scalesPresent, warmupRemainingSeconds, readinessState |
+| `GET /api/system/status` | an array with one flat object, numbers often as strings ([sample](../sim/data/status.json)). Brewdeck reads temperature, targetTemperature, pressure, weight, waterLevel (%), profileName, machineName, operationMode, brewActive, brewSwitchActive, steamActive, hotWaterActive, scalesPresent, warmupRemainingSeconds, readinessState |
 | `GET /api/profiles/all` | `[{"id":1,"name":"...","selected":"false"}, ...]`: `selected` is a string; community profiles end in " (community)"; status `profileName` equals the name here |
 | `GET /api/profile/<id>` | the full profile, 0.7-3 KB: `name`, `phases`, `globalStopConditions.weight`, `waterTemperature`, `recipe`. Phases have stop conditions of their own, so the stop weight is read outside the array |
 | `POST /api/profile-select/<id>` | empty body, answers `200 OK`. Switches at once (status follows, mode stays HOME); does not change the boot profile |

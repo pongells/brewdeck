@@ -12,7 +12,8 @@ typedef struct { lv_layer_t *ctx; lv_draw_line_dsc_t d; bool dashed; float phase
 // (BD_EV_SHOT_START / SHOT_END, ui_bridge.cpp). REVIEW_AFTER_MS later (or on a tap) the shot review opens: the whole shot, a
 // scrubber (drag on the chart) and a "Target | Previous" toggle for the dashed line (the profile's targets, or the
 // previous stored shot of the same profile, loaded from the machine). Close, or RV_CLOSE_MS without a touch, goes back
-// to Ready (or to the list, for a shot opened from the shot history).
+// to Ready (or to the list, for a shot opened from the shot history). A shot that stopped by itself (stop weight, end of
+// the profile) leaves the brew switch on: switching it off then goes back to Ready too (br_switch).
 // Charts: solid = this shot, dashed = what it is compared with (the targets the machine sent with each point, or the
 // previous shot). Drawn by custom-draw objects that dash sloped lines themselves (a pen with its own dash phase, so
 // the dashes run on across segments); while brewing only the strip at "now" is invalidated. Design opacities are
@@ -44,6 +45,10 @@ static int g_rv_tmax = 25;
 static uint32_t g_rv_touch_ms = 0;
 static const uint32_t RV_CLOSE_MS = 60000;     // the review closes after this long untouched
 static const uint32_t REVIEW_AFTER_MS = 3000;   // the review opens this long after Done
+// the brew switch still on this long after Done: the shot stopped by itself, so switching off closes Done / the review.
+// A shot ended with the switch reads it off by then (REST, the fallback, lags ~1 s), and its review stays.
+static const uint32_t SW_ARM_MS = 1500;
+static bool g_br_sw_armed = false;
 lv_obj_t *g_rv, *g_rv_chart;
 static lv_obj_t *g_rv_res_w, *g_rv_res_t, *g_rv_close_t, *g_rv_tog[2], *g_rv_tog_l[2];
 static lv_obj_t *g_rv_v[4][2];
@@ -288,6 +293,7 @@ static void br_start(void) {
 static void br_done(void) {
   g_br_state = BR_DONE;
   g_br_done_ms = lv_tick_get();
+  g_br_sw_armed = false;
   br_pill(true);
   // look up the previous shot of this profile now, so it is there when the review opens; once per shot: after a
   // late point the newest stored shot is this one, and a second lookup would compare the shot with itself
@@ -299,6 +305,7 @@ static void br_done(void) {
 
 void br_hide(void) {
   g_br_state = BR_HIDDEN;
+  g_br_sw_armed = false;
   g_rv_hist = false;
   lv_obj_set_hidden(g_brew, true);
   rv_hide();
@@ -309,6 +316,13 @@ void br_hide(void) {
 // (opened from the shot history) stays
 void br_steam_started(void) {
   if ((g_br_state == BR_DONE || g_br_state == BR_REVIEW) && !g_rv_hist) br_hide();
+}
+
+// the brew switch (online only): see SW_ARM_MS. A stored shot's review (shot history) ignores it.
+void br_switch(bool on) {
+  if ((g_br_state != BR_DONE && g_br_state != BR_REVIEW) || g_rv_hist) { g_br_sw_armed = false; return; }
+  if (on) { if (lv_tick_elaps(g_br_done_ms) >= SW_ARM_MS) g_br_sw_armed = true; }
+  else if (g_br_sw_armed) br_hide();
 }
 
 // ---- shot review ----------------------------------------------------------------------------------------------------

@@ -1,0 +1,22 @@
+# V6 a shot that stopped by itself (stop weight, end of the profile) leaves the brew switch on: switching it off goes
+# back to Ready. A shot ended with the switch keeps its review.
+# checks: V6
+wait 500
+wait_for screen.ready 10000
+# the recorded shot stops by itself; the switch stays on
+machine shot 10
+expect_visible screen.review 20000
+wait 1000
+machine switch off
+expect_visible screen.ready 3000
+# the switch ends the shot: its review opens and stays
+machine switch on
+expect_visible screen.brewing 3000
+wait 1500
+machine switch off
+expect_visible screen.review 8000
+wait 3000
+expect_visible screen.review 500
+tap_tag action.close
+expect_visible screen.ready 2000
+quit

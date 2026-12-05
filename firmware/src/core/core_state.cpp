@@ -98,6 +98,7 @@ void cs_take_live(const LiveData *d, int link) {
   g_m.warmup_remaining = d->warmup_remaining;
   g_m.readiness = (bd_readiness)d->readiness;
   g_m.brewing = d->brew_active;
+  g_m.brew_switch = d->brew_switch;
   g_m.steaming = d->steam_active;
   g_m.hot_water = d->hot_water_active;
   cpy(g_m.mode, sizeof g_m.mode, d->mode);
