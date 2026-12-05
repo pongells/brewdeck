@@ -33,7 +33,7 @@ static void send_ctrl(TcpConn &c, uint8_t opcode, const uint8_t *p, size_t n) { 
   f[1] = 0x80 | (uint8_t)n;
   memcpy(f + 2, &m, 4);
   for (size_t i = 0; i < n; i++) f[6 + i] = p[i] ^ f[2 + (i & 3)];
-  c.write(f, 6 + n);
+  if (c.write(f, 6 + n) != 6 + n) c.close();       // a frame cut short: the session ends (see send_binary)
 }
 
 static bool handshake(TcpConn &c, uint32_t ip) {
@@ -75,6 +75,15 @@ static bool handshake(TcpConn &c, uint32_t ip) {
 static volatile uint32_t g_tare_req;                // clock_ms() of the tap, 0 = none
 static bool g_seen_brew = true, g_seen_scale = false;   // from the latest d_sensor_snap / d_sys_state
 static int  g_seen_mode = -1;
+// when each arrived: a reading older than SEEN_FRESH_MS counts as unknown (busy), so a message type that stopped
+// while others still arrive cannot leave an old "idle" in force (seen_expire, before every command step)
+static uint32_t g_seen_brew_ms, g_seen_mode_ms;
+static const uint32_t SEEN_FRESH_MS = 2000;
+static void seen_expire(void) {
+  const uint32_t now = clock_ms();
+  if (now - g_seen_brew_ms > SEEN_FRESH_MS) g_seen_brew = true;
+  if (now - g_seen_mode_ms > SEEN_FRESH_MS) { g_seen_mode = -1; g_seen_scale = false; }
+}
 
 void ws_tare(void) { g_tare_req = stamp_nz(clock_ms()); }
 
@@ -85,7 +94,9 @@ void ws_flush(int mode) { g_flush_mode = mode; g_flush_req = stamp_nz(clock_ms()
 
 static bool tare_allowed(void) { return g_seen_scale && !g_seen_brew && g_seen_mode == PB_MODE_HOME; }
 
-// masked binary frame of any length (client -> server); small header on the stack, payload masked in chunks
+// masked binary frame of any length (client -> server); small header on the stack, payload masked in chunks. A write cut
+// short (the 3 s time limit on a stalled link) closes the connection: the next frame's bytes would otherwise be read by
+// the machine as the rest of this one. The session loop then reconnects.
 static void send_binary(TcpConn &c, const uint8_t *p, size_t n) {
   uint8_t h[14];
   size_t k = 0;
@@ -96,12 +107,12 @@ static void send_binary(TcpConn &c, const uint8_t *p, size_t n) {
   memcpy(h + k, &m, 4);
   const uint8_t *mk = h + k;
   k += 4;
-  c.write(h, k);
+  if (c.write(h, k) != k) { c.close(); return; }
   uint8_t chunk[256];
   for (size_t o = 0; o < n; o += sizeof chunk) {
     const size_t l = n - o < sizeof chunk ? n - o : sizeof chunk;
     for (size_t i = 0; i < l; i++) chunk[i] = p[o + i] ^ mk[(o + i) & 3];
-    c.write(chunk, l);
+    if (c.write(chunk, l) != l) { c.close(); return; }
   }
 }
 
@@ -152,6 +163,10 @@ static void keep_sent(size_t n) {
 static uint32_t g_save_due;                         // clock_ms() when to save, 0 = nothing pending (WS task only)
 static uint32_t g_save_set;                         // when it was asked for (expiry)
 static char g_save_name[48];
+// the stored profile's values, read for the save (a blocking GET of up to ~5 s, during which no frame is read): kept
+// with the time they were read, and the save goes out only once fresh idle readings arrived after that
+static uint32_t g_save_got;                         // clock_ms() of the read, 0 = not read
+static float g_save_sw, g_save_st;
 static volatile uint32_t g_pick_req;                // profile picked on the screen (from the UI task)
 // The save writes the WHOLE active profile, so before it the stored profile
 // is read (GET /api/profile/<id>) and, for the field(s) this screen did NOT change since the last save, active and
@@ -175,6 +190,7 @@ static void save_later(const char *profile, uint32_t delay_ms) {
   snprintf(g_save_name, sizeof g_save_name, "%s", profile);
   g_save_set = clock_ms();
   g_save_due = stamp_nz(g_save_set + delay_ms);
+  g_save_got = 0;
 }
 void ws_save_pick(const char *profile) {
   const uint32_t now = stamp_nz(clock_ms());
@@ -212,14 +228,21 @@ static void save_step(TcpConn &c) {
     return;
   }
   {   // fields not changed here must match the stored profile
-    float sw, st, aw = w0, at = 0;
-    pb_profile_temp(g_prof, g_prof_n, &at);
-    if (!net_stored_profile((int)id, &sw, &st)) {   // no answer: try again in 5 s, within the same 15 min
-      if (clock_ms() - g_save_set > 15u * 60u * 1000u) { g_save_due = 0; Log.println("ws: save dropped (stored profile not read)"); return; }
-      Log.println("ws: save waits (stored profile not read)");
-      g_save_due = stamp_nz(clock_ms() + 5000);
-      return;
+    if (!g_save_got || clock_ms() - g_save_got > 5000) {
+      if (!net_stored_profile((int)id, &g_save_sw, &g_save_st)) {   // no answer: try again in 5 s, within the same 15 min
+        g_save_got = 0;
+        if (clock_ms() - g_save_set > 15u * 60u * 1000u) { g_save_due = 0; Log.println("ws: save dropped (stored profile not read)"); return; }
+        Log.println("ws: save waits (stored profile not read)");
+        g_save_due = stamp_nz(clock_ms() + 5000);
+        return;
+      }
+      g_save_got = stamp_nz(clock_ms());
+      return;                                       // the idle check again, on readings newer than the GET
     }
+    if ((int32_t)(g_seen_brew_ms - g_save_got) < 0 || (int32_t)(g_seen_mode_ms - g_save_got) < 0) return;
+    const float sw = g_save_sw, st = g_save_st;
+    float aw = w0, at = 0;
+    pb_profile_temp(g_prof, g_prof_n, &at);
     const bool same_profile = !strcmp(g_chg_name, name);
     if (!cs_save_ok(same_profile && g_chg_w, same_profile && g_chg_t, aw, at, sw, st)) {
       const bool w_ok = (same_profile && g_chg_w) || fabsf(aw - sw) < 0.05f;   // for the log line only
@@ -233,6 +256,7 @@ static void save_step(TcpConn &c) {
     }
   }
   g_save_due = 0;
+  g_save_got = 0;
   g_chg_w = g_chg_t = false;                        // saved: active == stored from here
   uint8_t save[32];
   send_binary(c, save, pb_save_prof_cmd(g_user_rev, save, sizeof save));
@@ -384,6 +408,7 @@ static void handle_frame(const uint8_t *f, size_t n, uint32_t *cnt) {
       net_ws_sensor(&s);
       cnt[0]++;
       g_seen_brew = s.brew_active || s.steam_active || s.hot_water;
+      g_seen_brew_ms = clock_ms();
     }
   } else if (!strcmp(act, "d_sys_state")) {
     WsSystem s;
@@ -392,6 +417,7 @@ static void handle_frame(const uint8_t *f, size_t n, uint32_t *cnt) {
       cnt[1]++;
       g_seen_scale = s.scales_present;
       g_seen_mode = s.mode;
+      g_seen_mode_ms = clock_ms();
     }
   } else if (!strcmp(act, "d_shot_snap")) {
     WsShot s;
@@ -496,6 +522,7 @@ static void session(TcpConn &c) {
         }
       }
     }
+    seen_expire();
     tare_step(c);
     flush_step(c);
     weight_step(c);

@@ -13,6 +13,11 @@ which changes only when a custom UI would need changes.
 - After a shot that stopped by itself (stop weight, end of the profile), switching the brew switch off goes back to
   Ready. A shot ended with the switch keeps its review, which closes as before. UI API: `bd_machine.brew_switch`
   (`BD_HAS_BREW_SWITCH`).
+- A -/+ change still waiting to be sent is dropped when another profile becomes active meanwhile (picked in the
+  machine's web UI), instead of going to that profile.
+- Commands are checked against fresher machine data: the save waits for idle readings newer than its profile read, an
+  idle reading older than 2 s counts as busy, a WebSocket message cut short ends the connection, and a shot-history
+  load uses only a recent status.
 
 ## v0.5.0 (2026-11-30)
 

@@ -81,15 +81,20 @@ void refresh_value(void) {
   orig_paint();
 }
 
+// the profile a change was started on (first -/+ or the keypad opening): if another profile became active before it
+// is sent (picked in the machine's web UI during the wait), the change is dropped, not sent to that profile
+static char g_w_for[48], g_t_for[48];
+static void mark_for(char *dst, lv_timer_t *tm) { if (!timer_pending(tm)) snprintf(dst, 48, "%s", g_cur_profile); }
+
 // A new stop weight from the keypad (Done) or SEND_DELAY_MS after the last -/+ goes to the machine with
-// bd_set_stop_weight (only that field of the active profile). Only while online and idle in HOME; the core checks
-// again.
+// bd_set_stop_weight (only that field of the active profile). Only while online and idle in HOME, on the profile it
+// was started on; the core checks again.
 void weight_commit(lv_timer_t *t) {
   (void)t;
   if (g_weight_tm) { lv_timer_pause(g_weight_tm); lv_timer_set_user_data(g_weight_tm, NULL); }
   // sent: keep it (the machine reports it ~1 s later). Refused by the core (offline, range, unknown profile) or not
   // sendable (busy / offline): back to the machine's value, else the screen shows a stop weight the machine never got
-  if (g_can_change && g_cur_profile[0] &&
+  if (g_can_change && g_cur_profile[0] && !strcmp(g_w_for, g_cur_profile) &&
       bd_set_stop_weight(prof_id(g_cur_profile), g_weight10 / 10.0f, true) == BD_OK) {
     orig_note();
   } else if (g_act_weight10 >= 0 && g_weight10 != g_act_weight10) {
@@ -112,6 +117,7 @@ void step_weight(int delta10) {
   if (v < W_MIN10) v = W_MIN10;
   if (v > W_MAX10) v = W_MAX10;
   if (v == g_weight10) return;
+  mark_for(g_w_for, g_weight_tm);
   g_weight10 = v;
   refresh_value();
   weight_changed(false);
@@ -132,7 +138,7 @@ void temp_commit(lv_timer_t *t) {
   (void)t;
   if (g_temp_tm) { lv_timer_pause(g_temp_tm); lv_timer_set_user_data(g_temp_tm, NULL); }
   // not sent / refused: back to the machine's value, else the screen shows a temperature the machine never got
-  if (g_can_change && g_cur_profile[0] && g_tset >= T_MIN &&
+  if (g_can_change && g_cur_profile[0] && !strcmp(g_t_for, g_cur_profile) && g_tset >= T_MIN &&
       bd_set_brew_temp(prof_id(g_cur_profile), g_tset, true) == BD_OK) {
     orig_note();
   } else if (g_act_temp > 0 && g_tset != g_act_temp) {
@@ -146,6 +152,7 @@ static void step_temp(int delta) {
   if (v < T_MIN) v = T_MIN;
   if (v > T_MAX) v = T_MAX;
   if (v == g_tset) return;
+  mark_for(g_t_for, g_temp_tm);
   g_tset = v;
   refresh_tset();
   if (!g_temp_tm) g_temp_tm = lv_timer_create(temp_commit, SEND_DELAY_MS, NULL);
@@ -184,6 +191,7 @@ static void editor_layout(void) {
 
 void editor_open(bool temp) {
   g_ed_temp = temp;
+  if (temp) mark_for(g_t_for, g_temp_tm); else mark_for(g_w_for, g_weight_tm);
   g_entry[0] = 0;
   char buf[24], was[24];
   if (temp) {

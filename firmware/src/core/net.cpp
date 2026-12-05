@@ -382,6 +382,7 @@ void net_get_machine(char *out, size_t cap) {
 static struct {
   char buf[8192];                                   // a full profile is ~0.7-3 KB, the status ~1 KB
   LiveData d;                                       // the last status reply
+  uint32_t d_ms;                                    // clock_ms() when it arrived
   uint32_t ip;
   bool have_ip;
   int fails;                                        // status requests failed in a row
@@ -488,11 +489,13 @@ static bool loop_scan_wait(void) {
 static void loop_poll(void) {
   LiveData *d = &g_loop.d;
   const uint32_t ip = g_loop.ip;
-  // a shot-history tap first (it woke the task): judged on the last status (< ~1 s old, it must have succeeded),
-  // so the shot is not delayed by this status request; the call after the status below covers the other case
-  if (g_loop.fails == 0 && d->mode[0]) hist_step(ip, d);
+  // a shot-history tap first (it woke the task): judged on the last status when it is under 1.5 s old (the previous
+  // pass's fetches can make it older), so the shot is not delayed by this status request; the call after the status
+  // below covers the other case
+  if (g_loop.fails == 0 && d->mode[0] && clock_ms() - g_loop.d_ms < 1500) hist_step(ip, d);
   if (fetch(ip, "/api/system/status", g_loop.buf, sizeof g_loop.buf) && strchr(g_loop.buf, '{')) {
     parse_status(g_loop.buf, d);
+    g_loop.d_ms = clock_ms();
     data_set_why(BD_WHY_NONE, 0);
     data_publish(d, BD_LINK_ONLINE);
     g_loop.fails = 0;

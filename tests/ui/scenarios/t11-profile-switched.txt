@@ -1,0 +1,15 @@
+# T11 a change started on one profile is never sent to another: + tapped, then another profile picked elsewhere (the
+# machine's web UI) before the change goes out: no command, and the screen shows the new profile's value.
+# checks: T11
+wait 500
+wait_for screen.ready 10000
+expect_text value.brew_temp 91 3000
+if_hidden action.temp_up : tap_tag value.brew_temp
+wait 600
+tap_tag action.temp_up
+wait 200
+machine profile 1
+if_shown action.done : tap_tag action.done
+wait 3000
+expect_no_cmd
+quit
