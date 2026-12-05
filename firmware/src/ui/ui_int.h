@@ -171,6 +171,7 @@ void picker_close(void);
 void picker_open(void);
 void on_pick_open(lv_event_t *e);
 void picker_rebuild(void);
+void picker_follow(void);   // live data: rebuild the open page if its rows changed (not under a finger)
 void build_picker(lv_obj_t *scr);
 void orig_sync(void);
 void orig_note(void);

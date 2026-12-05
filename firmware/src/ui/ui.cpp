@@ -273,11 +273,11 @@ static void live_profile(const bd_machine *d) {
     }
   }
   // Profiles page open: the rows follow the machine (rebuilt only when what they show changed)
-  if (!lv_obj_is_hidden(g_pick)) picker_rebuild();
+  picker_follow();
   // a restore waiting for its profile to become active (Profiles page, snap_*): send its values once the machine runs
   // it (the core checks the active profile too), or give up after RESTORE_WAIT_MS
   if (g_rst.id) {
-    if (!strcmp(d->running.name, g_rst.name) && g_can_select) snap_apply();
+    if (!strcmp(d->running.name, g_rst.name) && g_can_change) snap_apply();
     else if (lv_tick_elaps(g_rst.t) > RESTORE_WAIT_MS) {
       g_rst.id = 0;
       bd_log("ui: restore dropped (profile not active)");

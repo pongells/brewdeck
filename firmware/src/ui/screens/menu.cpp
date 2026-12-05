@@ -193,6 +193,7 @@ static void pull_set(int off) {                  // the list (and Check now) dow
 static void pull_anim_cb(void *, int32_t v) { pull_set((int)v); }
 static void pull_anim_done(lv_anim_t *) { g_pull_st = PS_IDLE; }
 static void pull_back(void) {
+  if (g_pull_off == 0) { g_pull_st = PS_IDLE; return; }   // a plain tap: nothing to slide back (a pull can start at once)
   g_pull_st = PS_BACK;
   lv_anim_t a;
   lv_anim_init(&a);
@@ -203,7 +204,14 @@ static void pull_back(void) {
   lv_anim_set_completed_cb(&a, pull_anim_done);
   lv_anim_start(&a);
 }
+static bool pointer_down(void) {
+  for (lv_indev_t *in = lv_indev_get_next(NULL); in; in = lv_indev_get_next(in))
+    if (lv_indev_get_type(in) == LV_INDEV_TYPE_POINTER && lv_indev_get_state(in) == LV_INDEV_STATE_PRESSED) return true;
+  return false;
+}
 static void on_pull_tick(lv_timer_t *) {         // while checking: spin; end once the check answered
+  // a pull whose release never reached the list (the page was hidden mid-drag: steam, idle, screen-off) slides back
+  if (g_pull_st == PS_PULL && !pointer_down()) { pull_back(); return; }
   if (g_pull_st != PS_CHECK) return;
   lv_obj_invalidate(g_if_spin);
   const uint32_t el = lv_tick_elaps(g_pull_t0);

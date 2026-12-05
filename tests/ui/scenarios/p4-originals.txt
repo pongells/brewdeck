@@ -39,4 +39,20 @@ wait 1500
 expect_no_cmd
 expect_hidden screen.originals 1000
 expect_hidden action.originals.7 2000
+# the originals panel is open when a shot starts: it closes, the brewing screen is not under it
+tap_tag action.close
+expect_visible screen.ready 2000
+if_hidden action.temp_up : tap_tag value.brew_temp
+wait 600
+tap_tag action.temp_up
+wait 300
+if_shown action.done : tap_tag action.done
+wait 3500
+tap_tag action.profiles
+expect_visible action.originals.7 2000
+tap_tag action.originals.7
+expect_visible screen.originals 1000
+machine shot 10
+expect_visible screen.brewing 3000
+expect_hidden screen.originals 500
 quit

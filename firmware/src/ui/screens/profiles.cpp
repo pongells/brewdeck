@@ -70,7 +70,10 @@ static uint32_t prof_last_used(const char *name) {
   return pick > shot ? pick : shot;
 }
 
-void picker_close(void) { lv_obj_set_hidden(g_pick, true); }
+static void snap_close(void);
+// the restore panel (snap_*) sits on the top layer, over every screen: it closes with the page, so a shot, steam,
+// the idle clock or screen-off (which all close the page) never show under it
+void picker_close(void) { lv_obj_set_hidden(g_pick, true); snap_close(); }
 void picker_open(void) {
   picker_rebuild();                                // only if what the rows show has changed (picker_sig)
   lv_obj_scroll_to_y(g_pick_list, 0, LV_ANIM_OFF);
@@ -180,15 +183,17 @@ static void snap_values(char *out, size_t n, int w10, int deg) {
 // sent once the machine reports it active (ui_set_live, within RESTORE_WAIT_MS); both are saved like any change here
 static bool pick_profile(int id);
 Restore g_rst;
+// Ready shows a restored value only when the core took it (a refusal leaves the machine's value on screen)
 void snap_apply(void) {
-  if (g_rst.w10 != g_act_weight10) {               // 0 = no stop weight: restored too
+  if (g_rst.w10 != g_act_weight10 &&               // 0 = no stop weight: restored too
+      bd_set_stop_weight(g_rst.id, g_rst.w10 / 10.0f, true) == BD_OK) {
     g_weight10 = g_rst.w10;
     refresh_value();
-    bd_set_stop_weight(g_rst.id, g_rst.w10 / 10.0f, true);
   }
-  g_tset = g_rst.deg;
-  refresh_tset();
-  bd_set_brew_temp(g_rst.id, g_rst.deg, true);
+  if (bd_set_brew_temp(g_rst.id, g_rst.deg, true) == BD_OK) {
+    g_tset = g_rst.deg;
+    refresh_tset();
+  } else bd_log("ui: restore not taken by the core");
   g_rst.id = 0;
   orig_paint();
 }
@@ -539,6 +544,13 @@ static void pick_refresh(void) {
 }
 static void pick_late(lv_timer_t *) {
   if (g_pick_dirty && !touch_down() && !lv_obj_is_hidden(g_pick)) pick_refresh();
+}
+// live data (ui_set_live, several times a second): the rows follow the machine, rebuilt only when what they show
+// changed, and like ui_set_profiles never under a finger and keeping the scroll position
+void picker_follow(void) {
+  if (lv_obj_is_hidden(g_pick) || (g_profiles.count && picker_sig() == g_pick_sig)) return;
+  if (touch_down()) g_pick_dirty = true;
+  else pick_refresh();
 }
 
 void ui_set_profiles(const bd_profiles *l) {

@@ -108,13 +108,15 @@ bool net_get(LiveData *out, int *link) {
   // REST requests can time out while the machine is busy (seen at the start of a shot): fresh WebSocket data
   // alone keeps the machine "online" (with the last REST values for the rest)
   if (g_link != BD_LINK_ONLINE && g_wss_ok && now - g_wss_ms < WS_FRESH_MS && g_data.mode[0]) *link = BD_LINK_ONLINE;
+  // the brew switch: the last WebSocket reading even when it is older (a gap must not bring back the REST value, ~1 s
+  // behind, which can still say "on" after a shot ended with the switch: the review would close, ui brew.cpp)
+  if (*link == BD_LINK_ONLINE && g_wss_ok) out->brew_switch = g_wss.brew_switch;
   if (*link == BD_LINK_ONLINE && g_wss_ok && now - g_wss_ms < WS_FRESH_MS) {   // ~3/s instead of ~1/s
     out->temperature = g_wss.temperature;
     out->pressure = g_wss.pressure;
     out->weight = g_wss.weight;
     out->water_level = g_wss.water_level;
     out->brew_active = g_wss.brew_active;
-    out->brew_switch = g_wss.brew_switch;
     out->steam_active = g_wss.steam_active;
     out->hot_water_active = g_wss.hot_water;
   }

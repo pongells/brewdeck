@@ -26,6 +26,10 @@ which changes only when a custom UI would need changes.
 - Releases: the update signing key is only in the signing steps, never in the firmware build's environment; the
   release is published only from Brewdeck's own build outputs; the web demo deploys only from pushes to this
   repository.
+- Screens: the "Restore original" panel closes when a shot, steam or the idle screen takes over; the Profiles page no
+  longer rebuilds under a finger or jumps to the top when live values change; a restore the machine did not take is
+  not shown as done; pull-to-refresh can no longer stay pulled down after the page was left mid-drag; the brew switch
+  is read from the WebSocket only, so a late status reading cannot close the review of a shot ended with the switch.
 
 ## v0.5.0 (2026-11-30)
 
