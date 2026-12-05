@@ -16,9 +16,17 @@ esac
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FW="$ROOT/firmware"
 # a release never carries anyone's network: build with the example config, put a local one back afterwards
+# (and a temporary key file is removed whatever happens)
+RESTORE=0 KEYF=""
+cleanup() {
+  [[ -n "$KEYF" ]] && rm -f "$KEYF"
+  [[ $RESTORE == 1 ]] && mv "$FW/include/wifi_config.h.local" "$FW/include/wifi_config.h"
+  return 0
+}
+trap cleanup EXIT
 if [[ -f "$FW/include/wifi_config.h" ]] && ! cmp -s "$FW/include/wifi_config.h" "$FW/include/wifi_config.example.h"; then
   mv "$FW/include/wifi_config.h" "$FW/include/wifi_config.h.local"
-  trap 'mv "$FW/include/wifi_config.h.local" "$FW/include/wifi_config.h"' EXIT
+  RESTORE=1
 fi
 cp "$FW/include/wifi_config.example.h" "$FW/include/wifi_config.h"
 (cd "$FW" && UI=ui ./build.sh "$ENV")
@@ -109,21 +117,19 @@ fi
 echo "Release package: $ROOT/dist/$NAME.zip"
 
 # updates over Wi-Fi (ESP32-P4 only for now): the app image + its signed description, published next to the zip.
-# UPDATE_SIGNING_KEY = the private key's PEM text (the release workflow's secret) or a path to it.
-if [[ $BOARD == p4 ]]; then
+# UPDATE_SIGNING_KEY = the private key's PEM text or a path to it. SIGN_LATER=1: not signed here (the release workflow
+# signs in a step of its own, so the key never sits in the environment of the build and its third-party scripts).
+if [[ $BOARD == p4 && "${SIGN_LATER:-}" != 1 ]]; then
   if [[ -z "${UPDATE_SIGNING_KEY:-}" ]]; then
     [[ -n "${CI:-}" ]] && { echo "UPDATE_SIGNING_KEY is not set: refusing to release without the update files."; exit 1; }
     echo "UPDATE_SIGNING_KEY not set: no update files (screens cannot update to this build over Wi-Fi)."
   else
     if [[ -f "$UPDATE_SIGNING_KEY" ]]; then
       "$ROOT/tools/sign-update.sh" "$VER" "$CHIP" "$FW/build/$ENV/firmware.bin" "$UPDATE_SIGNING_KEY" "$ROOT/dist"
-    else   # the key's text: a temporary file, removed whatever happens (the EXIT trap above restores wifi_config.h)
+    else   # the key's text: a temporary file, removed whatever happens (cleanup, above)
       KEYF="$(mktemp)"
       printf '%s\n' "$UPDATE_SIGNING_KEY" > "$KEYF"
-      ok=0
-      "$ROOT/tools/sign-update.sh" "$VER" "$CHIP" "$FW/build/$ENV/firmware.bin" "$KEYF" "$ROOT/dist" || ok=$?
-      rm -f "$KEYF"
-      [[ $ok == 0 ]] || exit "$ok"
+      "$ROOT/tools/sign-update.sh" "$VER" "$CHIP" "$FW/build/$ENV/firmware.bin" "$KEYF" "$ROOT/dist"
     fi
   fi
 fi

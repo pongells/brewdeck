@@ -15,4 +15,6 @@ cd "$ROOT"
 UD="$UI"; [[ "$UI" == */* ]] || UD="$ROOT/firmware/src/$UI"
 BIN="$(UI="$UI" sim/build-emu.sh | sed -n 's|^built ||p')"
 [[ -x "$BIN" ]] || { echo "emulator build failed"; exit 1; }
-exec python3 tests/ui/report.py --emu "$BIN" --ui "$UD" --out "${UI_OUT:-tests/ui/out/$(basename "$BIN")}" --only "${SCENARIO:-}"
+# Brewdeck's own UI has every tag: there a missing one is a mistake (a renamed tag), not a feature left out
+STRICT=(); [[ "$UI" == ui ]] && STRICT=(--strict)
+exec python3 tests/ui/report.py --emu "$BIN" --ui "$UD" --out "${UI_OUT:-tests/ui/out/$(basename "$BIN")}" --only "${SCENARIO:-}" "${STRICT[@]}"

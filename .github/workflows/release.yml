@@ -35,9 +35,19 @@ jobs:
           builds-key: ${{ matrix.board }}
       - name: Build and package
         env:
-          UPDATE_SIGNING_KEY: ${{ matrix.board == 'p4' && secrets.UPDATE_SIGNING_KEY || '' }}
+          SIGN_LATER: 1   # signed in the next step: the key is never in the build's environment
         run: |
           tools/make-release.sh "$GITHUB_REF_NAME" ${{ matrix.board }}
+      - name: Sign the update description (the only step of this job with the key)
+        if: matrix.board == 'p4'
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          test -n "$UPDATE_SIGNING_KEY" || { echo "UPDATE_SIGNING_KEY is not set"; exit 1; }
+          KEYF="$(mktemp)"
+          trap 'rm -f "$KEYF"' EXIT
+          printf '%s\n' "$UPDATE_SIGNING_KEY" > "$KEYF"
+          tools/sign-update.sh "$GITHUB_REF_NAME" esp32p4 firmware/build/ui-p4/firmware.bin "$KEYF" dist
       - name: Brewdeck's P4 image for the interface catalogue
         if: matrix.board == 'p4'
         run: mkdir -p images && cp firmware/build/ui-p4/firmware.bin images/screen.bin
@@ -160,15 +170,24 @@ jobs:
   publish:
     name: Publish the release
     needs: [build, catalog]
+    # always(): a skipped ui-images job (no UIs listed) must not skip the release through the catalogue's needs
+    if: always() && needs.build.result == 'success' && needs.catalog.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      # only this repository's own build outputs, by name: the ui-image-* artifacts (built from other repositories'
+      # code) never reach dist/, so none of their files can stand in for a release file
       - uses: actions/download-artifact@v8
         with:
+          pattern: package-*
           path: dist
           merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: catalog
+          path: dist
       - name: Release notes from CHANGELOG.md
         run: |
           # the section "## <tag> ..." up to the next "## "

@@ -159,6 +159,7 @@ def main():
     ap.add_argument('--ui', required=True, help='the UI folder (holds ui-features.txt)')
     ap.add_argument('--out', required=True)
     ap.add_argument('--only', default='', help='only the scenarios whose file name starts with this')
+    ap.add_argument('--strict', action='store_true', help='a missing tag fails the run (a UI that has every tag)')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
@@ -167,6 +168,8 @@ def main():
     exc, errors = read_exceptions(os.path.join(a.ui, 'ui-features.txt'), levels.keys(), levels)
     scenarios, serr = read_scenarios(os.path.join(ROOT, 'tests', 'ui', 'scenarios'), a.only)
     errors += serr
+    if a.only and not scenarios:
+        errors.append('no scenario starts with "%s"' % a.only)
     for name, _, ids in scenarios:
         errors += ['%s: checks %s, not in docs/ui-features.md' % (name, i) for i in ids if i not in levels]
 
@@ -205,11 +208,15 @@ def main():
         seen |= r['tags']
         # a failure in features the UI marks partial is expected: reported, not a failed run
         expected = bool(ids) and all(exc.get(i, ('',))[0] == 'partial' for i in ids)
-        any_fail |= not r['ok'] and not r['absent'] and not expected
+        # --strict (Brewdeck's own UI, which has every tag): a tag that is not there fails the run, else a renamed tag
+        # would turn every scenario using it into "missing" and still pass. Other UIs leave features out on purpose.
+        undeclared = r['absent'] and a.strict
+        any_fail |= (not r['ok'] and not r['absent'] and not expected) or undeclared
         if r['ok']:
             print(at + 'ok    %s (%d checks)' % (name, len(r['passed'])))
         elif r['absent']:
-            print(at + 'miss  %s (no tag %s)' % (name, ', '.join(r['missing'])))
+            print(at + ('MISS  %s (no tag %s: this UI has every tag)' % (name, ', '.join(r['missing']))
+                        if undeclared else 'miss  %s (no tag %s)' % (name, ', '.join(r['missing']))))
         else:
             print(at + ('fail  %s (expected: %s partial; log %s)' % (name, ', '.join(ids), os.path.relpath(r['log'], ROOT))
                         if expected else 'FAIL  %s (exit %s, log %s)' % (name, r['rc'], os.path.relpath(r['log'], ROOT))))

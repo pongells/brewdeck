@@ -23,6 +23,9 @@ which changes only when a custom UI would need changes.
   retrying forever, and two installs can no longer write the same slot at once.
 - Start-up options: "Start the previous firmware" is unavailable while an install writes that slot, an image left
   incomplete by a stopped download is no longer offered, and a failed switch says so.
+- Releases: the update signing key is only in the signing steps, never in the firmware build's environment; the
+  release is published only from Brewdeck's own build outputs; the web demo deploys only from pushes to this
+  repository.
 
 ## v0.5.0 (2026-11-30)
 

@@ -65,7 +65,8 @@ installed, the page closes 2.5 s later as at the restart); `update stop` fails i
 **Shared UI scenarios.** `tests/ui/run.sh [ui]` runs every script in `tests/ui/scenarios` against a UI (a folder under
 `firmware/src`, default Brewdeck's `ui`, or a path to a UI folder) without a window, then prints the UI's status table:
 per feature of [ui-features.md](ui-features.md) done / partial / FAILED / missing / omitted / not checked yet / by hand,
-with Required features that are missing or failing listed first. It reads the UI's exceptions from `ui-features.txt` in
+with Required features that are missing or failing listed first. For Brewdeck's own UI, which has every tag, a tag
+that is not there fails the run (a renamed tag); a `SCENARIO=` that matches no scenario fails too. It reads the UI's exceptions from `ui-features.txt` in
 its folder (format and rules: [Leaving features out](ui-features.md#leaving-features-out)) and writes `status.md`,
 `sheet.html` (the screenshots each scenario takes with `shot <caption>`, plus one at every failed check, for the checks
 done by looking), the logs and the UI's commands to `tests/ui/out/<emulator>/`. Each scenario names what it checks in a
