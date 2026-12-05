@@ -83,8 +83,9 @@ static void text_c(uint16_t *fb, const cf_font *f, int cx, int y, const char *s,
   text(fb, f, cx - text_w(f, s) / 2, y, s, c, 0);
 }
 static int row_y(int r) { return ROW_Y0 + r * (ROW_H + ROW_GAP); }
+// while an install runs (its note is busy) the previous firmware cannot be picked: the install is writing that slot
 static bool row_on(const rc_view *v, int r) {
-  return r == RC_CONTINUE || (r == RC_PREVIOUS && v->previous[0]) ||
+  return r == RC_CONTINUE || (r == RC_PREVIOUS && v->previous[0] && v->install_kind != RC_NOTE_BUSY) ||
          (r == RC_INSTALL && v->can_install && !v->install_off && v->install_kind != RC_NOTE_BUSY);
 }
 

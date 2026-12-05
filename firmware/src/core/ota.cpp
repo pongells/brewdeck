@@ -1,16 +1,22 @@
 // Firmware updates: writing a new image, the update page's events, keeping or rolling back a new image (see ota.h).
 #include <esp_ota_ops.h>
 #include <esp_app_format.h>
+#include <esp_image_format.h>
 #include <stdio.h>
 #include <string.h>
 #include "ota.h"
 #include "brewdeck_core.h"
 #include "kv.h"
 #include "net.h"
+#include "stamp.h"
 #include "systime.h"
 #include "tlog.h"
 
 static const uint32_t KEEP_AFTER_MS = 60000, STALL_MS = 20000, WIFI_WITHIN_MS = 180000;
+// the trial's limits count from ota_begin (the firmware itself starting), not from boot: the start-up options page
+// (recovery.cpp) can run for minutes before it, and a trial counted from boot would keep a new firmware after ~1 s
+static volatile uint32_t g_trial_t0;
+static uint32_t trial_ms(void) { return g_trial_t0 ? clock_ms() - g_trial_t0 : 0; }
 static void slot_note(const esp_partition_t *p, const char *title, const char *version);   // below
 
 // A new image stays "pending verify" until watch() marks it good (ESP-IDF never does by itself); restarted before that,
@@ -95,13 +101,29 @@ static struct {
   uint32_t len, got, t0, last_log, flash_us;
 } g_w;
 
+// taken before anything is checked or erased, under g_umux: two writers (a catalogue install and, in debug builds, a
+// push over the network) run on different tasks and must not both pass the "open" check
+static bool g_w_claim;
+static void w_release(void) { portENTER_CRITICAL(&g_umux); g_w_claim = false; portEXIT_CRITICAL(&g_umux); }
+static bool open_claimed(uint32_t len, const uint8_t *first, size_t n, const char *version, const char *title,
+                         const char *from, char *msg, size_t cap);
 bool ota_open(uint32_t len, const uint8_t *first, size_t n, const char *version, const char *title, const char *from,
               char *msg, size_t cap) {
-  if (g_w.open) return snprintf(msg, cap, "refused: another update is being written\n"), false;
+  portENTER_CRITICAL(&g_umux);
+  const bool taken = g_w_claim;
+  g_w_claim = true;
+  portEXIT_CRITICAL(&g_umux);
+  if (taken) return snprintf(msg, cap, "refused: another update is being written\n"), false;
+  const bool ok = open_claimed(len, first, n, version, title, from, msg, cap);
+  if (!g_w.open) w_release();                       // refused, or failed before / while writing the first block
+  return ok;
+}
+static bool open_claimed(uint32_t len, const uint8_t *first, size_t n, const char *version, const char *title,
+                         const char *from, char *msg, size_t cap) {
   if (ota_machine_busy(msg, cap)) return false;
   if (ota_on_trial())   // the way back must lead to a firmware that passed its trial
     return snprintf(msg, cap, "refused: the running firmware is still on trial (%lu s left); try again then\n",
-                    (unsigned long)(clock_ms() < KEEP_AFTER_MS ? (KEEP_AFTER_MS - clock_ms()) / 1000 + 1 : 1)), false;
+                    (unsigned long)(trial_ms() < KEEP_AFTER_MS ? (KEEP_AFTER_MS - trial_ms()) / 1000 + 1 : 1)), false;
   const esp_partition_t *next = esp_ota_get_next_update_partition(NULL);
   if (!next || len < sizeof(esp_image_header_t) || len > next->size)
     return snprintf(msg, cap, "refused: image size %u (slot %u)\n", (unsigned)len, next ? (unsigned)next->size : 0), false;
@@ -136,6 +158,7 @@ void ota_abort(const char *why) {
   if (!g_w.open) return;
   esp_ota_abort(g_w.h);
   g_w.open = false;
+  w_release();
   up_set(BD_UPDATE_STOPPED, g_w.got, g_w.len);
   const size_t n = strlen(why);
   Log.printf("ota: stopped after %u of %u bytes, nothing changed: %s%s", (unsigned)g_w.got, (unsigned)g_w.len, why,
@@ -176,6 +199,7 @@ bool ota_finish(char *msg, size_t cap) {
   const uint32_t c0 = clock_ms();
   esp_err_t e = esp_ota_end(g_w.h);                            // checks the whole image (segments, hash)
   g_w.open = false;                                            // esp_ota_end frees the handle either way
+  w_release();
   if (e == ESP_OK) e = esp_ota_set_boot_partition(g_w.part);   // the next boot, on trial (rollback)
   const uint32_t check_ms = clock_ms() - c0;
   if (e != ESP_OK) {
@@ -226,8 +250,12 @@ bool ota_other_slot(char *out, size_t cap) {
   esp_app_desc_t d;
   esp_ota_img_states_t st = ESP_OTA_IMG_UNDEFINED;
   if (o) esp_ota_get_state_partition(o, &st);
+  // the whole image is checked (segments, hash; ~0.2 s): a download that stopped part-way leaves a readable
+  // description on an image that cannot start, and offering it would be a tap that does nothing
+  esp_image_metadata_t md;
+  const esp_partition_pos_t pos = {o ? o->address : 0, o ? o->size : 0};
   if (!o || esp_ota_get_partition_description(o, &d) != ESP_OK || st == ESP_OTA_IMG_INVALID ||
-      st == ESP_OTA_IMG_ABORTED) {
+      st == ESP_OTA_IMG_ABORTED || esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &pos, &md) != ESP_OK) {
     if (cap) out[0] = 0;
     return false;
   }
@@ -267,19 +295,24 @@ void ota_loop_alive(void) { g_loop_ms = clock_ms(); }
 static void watch(void *) {
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(1000));
-    const uint32_t now = clock_ms(), loop = g_loop_ms;
+    const uint32_t now = clock_ms(), el = trial_ms(), loop = g_loop_ms;
     const bool loop_ok = loop && now - loop < 5000, wifi = net_wifi_up(NULL);
-    const char *bad = (!loop && now > STALL_MS) || (loop && now - loop >= STALL_MS) ? "the UI loop stopped"
-                    : now >= WIFI_WITHIN_MS && !wifi ? "no Wi-Fi within 3 min" : NULL;
+    const char *bad = (!loop && el > STALL_MS) || (loop && now - loop >= STALL_MS) ? "the UI loop stopped"
+                    : el >= WIFI_WITHIN_MS && !wifi ? "no Wi-Fi within 3 min" : NULL;
     if (bad) {
       Log.printf("ota: the new firmware does not run properly (%s): going back to the previous one\n", bad);
       wait_ms(1500);
       esp_ota_mark_app_invalid_rollback_and_reboot();
+      // only returns when there is nothing valid to go back to: keep this one (the trial would otherwise log every
+      // second and refuse installs for good, and nothing else could start anyway)
+      Log.println("ota: no previous firmware to go back to: this one is kept");
+      esp_ota_mark_app_valid_cancel_rollback();
+      vTaskDelete(NULL);
     }
-    if (now >= KEEP_AFTER_MS && loop_ok && wifi) {
+    if (el >= KEEP_AFTER_MS && loop_ok && wifi) {
       esp_ota_mark_app_valid_cancel_rollback();
       Log.printf("ota: new firmware kept (%s ran properly for %u s)\n", esp_ota_get_running_partition()->label,
-                 (unsigned)(now / 1000));
+                 (unsigned)(el / 1000));
       vTaskDelete(NULL);
     }
   }
@@ -291,6 +324,7 @@ void ota_begin(void) {
     Log.printf("ota: running %s\n", ota_slot());
     return;
   }
+  g_trial_t0 = stamp_nz(clock_ms());
   Log.printf("ota: running new firmware in %s, on trial for 60 s\n", run->label);
   xTaskCreatePinnedToCore(watch, "ota_watch", 3072, NULL, 2, NULL, 0);
 }

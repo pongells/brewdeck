@@ -201,6 +201,8 @@ void recovery_check(const char *version) {
             esp_restart();
           }
           Log.println("recovery: could not select it");
+          g_v.previous[0] = 0;                      // no longer offered; the install row says what happened
+          note(RC_NOTE_ERROR, -1, "The previous firmware could not be started");
         }
         if (row == RC_INSTALL && g_in == IN_IDLE) install_start(version);
       }

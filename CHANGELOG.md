@@ -18,6 +18,11 @@ which changes only when a custom UI would need changes.
 - Commands are checked against fresher machine data: the save waits for idle readings newer than its profile read, an
   idle reading older than 2 s counts as busy, a WebSocket message cut short ends the connection, and a shot-history
   load uses only a recent status.
+- Updates: a new firmware's 60 s trial counts from when it starts, not from power-on (after the start-up options page
+  a faulty release could be kept after about a second). A failed rollback keeps the running firmware instead of
+  retrying forever, and two installs can no longer write the same slot at once.
+- Start-up options: "Start the previous firmware" is unavailable while an install writes that slot, an image left
+  incomplete by a stopped download is no longer offered, and a failed switch says so.
 
 ## v0.5.0 (2026-11-30)
 
