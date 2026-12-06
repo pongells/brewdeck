@@ -155,7 +155,7 @@ static void push_shape(void) {
   memset(&sh, 0, sizeof sh);
   if (!load_shape(g_active_id, &sh)) { sh.id = g_active_id; sh.n = 0; }   // no recording of this one: empty preview
   cs_take_shape(&sh);
-  g_m.act_weight = g_weights[g_active_id] > 0 ? g_weights[g_active_id] : sh.stop_weight;
+  g_m.act_weight = g_weights[g_active_id % 64] > 0 ? g_weights[g_active_id % 64] : sh.stop_weight;
   snprintf(g_m.act_profile, sizeof g_m.act_profile, "%s", profile_name(g_active_id));
   float t = 0;
   for (int i = 0; i < g_list.count; i++) if (g_list.p[i].id == g_active_id) t = g_list.p[i].temp;
@@ -196,7 +196,7 @@ static void on_select(int id) {
 static void on_weight(const char *profile, int w10) {
   printf("machine <- target weight %.1f g for \"%s\" (c_upd_act_prof)\n", w10 / 10.0, profile);
   if (strcmp(profile, profile_name(g_active_id)) == 0) {
-    g_weights[g_active_id] = w10 / 10.0f;
+    g_weights[g_active_id % 64] = w10 / 10.0f;
     g_m.act_weight = w10 / 10.0f;
   }
 }
@@ -875,10 +875,17 @@ static void check_step(uint32_t now) {      // the check answers: the list is th
   g_rel.state = BD_RELEASE_CURRENT;
   g_rel_seq++;
 }
+// as the real core (update.cpp install): an install needs the UI in the catalogue the screen has (none before a check
+// answered, EMU_NO_CATALOG / machine catalog off); a release install needs the running UI's own entry
+static bool cat_has(const char *name) {
+  if (g_no_cat || !name) return false;
+  for (int i = 0; i < g_cat.n; i++) if (!strcmp(g_cat.ui[i].name, name)) return true;
+  return false;
+}
 bd_result bd_release_install(void) {
   const bool busy = g_m.brew_active || g_m.steam_active || g_m.hot_water_active || !strncmp(g_m.mode, "FLUSH", 5);
-  const bd_result r = busy ? BD_ERR_BUSY : g_rel.state != BD_RELEASE_AVAILABLE || g_rel.installing ? BD_ERR_UNKNOWN_ID
-                    : BD_OK;
+  const bd_result r = busy ? BD_ERR_BUSY : g_rel.state != BD_RELEASE_AVAILABLE || g_rel.installing || !cat_has(BD_UI.name)
+                    ? BD_ERR_UNKNOWN_ID : BD_OK;
   logged(r, false, "release_install %s", g_rel.version);
   if (r != BD_OK) return r;
   snprintf(g_upd_title, sizeof g_upd_title, "Brewdeck");
@@ -921,8 +928,7 @@ const bd_picture *bd_ui_preview(const char *name) {
 }
 bd_result bd_ui_install(const char *name) {
   const bool busy = g_m.brew_active || g_m.steam_active || g_m.hot_water_active || !strncmp(g_m.mode, "FLUSH", 5);
-  bool known = false;
-  for (int i = 0; i < g_cat.n; i++) known |= name && !strcmp(g_cat.ui[i].name, name);
+  const bool known = cat_has(name);
   const bd_result r = busy ? BD_ERR_BUSY : !known || g_rel.installing ? BD_ERR_UNKNOWN_ID : BD_OK;
   logged(r, false, "ui_install %s", name ? name : "(null)");
   if (r != BD_OK) return r;

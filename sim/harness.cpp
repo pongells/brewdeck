@@ -1,6 +1,7 @@
 // Desktop render test: draws the UI into a RAM framebuffer and writes RGB565 dumps.
 #include <lvgl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "ui.h"
 #include "parse.h"
@@ -27,6 +28,7 @@ static void pump(void) {
 static void dump(const char *name) {
   pump();
   FILE *f = fopen(name, "wb");
+  if (!f) { fprintf(stderr, "cannot write %s (does its folder exist?)\n", name); exit(1); }
   fwrite(fb, 2, W * H, f);
   fclose(f);
   printf("wrote %s\n", name);
@@ -165,6 +167,7 @@ int main(int argc, char **argv) {
     // brewing screen: play back the demo shot (sim/data/ws_demo_shot.bin, LMD Single, stored as 341) through the real decoder
     static bd_profile_shape sh;
     { char jp[256]; snprintf(jp, sizeof jp, "%s/data/profile_7.json", SIM_DIR); FILE *f = fopen(jp, "rb");
+      if (!f) { printf("missing %s\n", jp); return 1; }
       static char js[16384]; size_t n = fread(js, 1, sizeof js - 1, f); js[n] = 0; fclose(f);
       parse_profile_shape(js, &sh); sh.id = 7; ui_set_shape(&sh); }
     char bp[256]; snprintf(bp, sizeof bp, "%s/data/ws_demo_shot.bin", SIM_DIR);
@@ -208,6 +211,7 @@ int main(int argc, char **argv) {
     {   // previous shot: the stored shot before it (sim/data/shot_340.json, GET /api/shots/340)
       static bd_shot prev; static char js[65536]; char jp[256];
       snprintf(jp, sizeof jp, "%s/data/shot_340.json", SIM_DIR); FILE *g = fopen(jp, "rb");
+      if (!g) { printf("missing %s\n", jp); return 1; }
       size_t m = fread(js, 1, sizeof js - 1, g); js[m] = 0; fclose(g);
       if (!parse_shot(js, &prev)) { printf("shot_340.json did not parse\n"); return 1; }
       ui_set_prev(2 /* PREV_READY */, &prev);

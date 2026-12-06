@@ -15,6 +15,7 @@ mkdir -p "$OUT"
 STAMP="$LV $(cksum < "$P/include/lv_conf.h" | cut -d' ' -f1) $CC $($CC --version 2>/dev/null | head -1) $FLAGS"
 [[ "$(cat "$OUT/.stamp" 2>/dev/null)" == "$STAMP" ]] || { rm -f "$OUT"/*.o; echo "$STAMP" > "$OUT/.stamp"; }
 export CC FLAGS SIM OUT
-# the file goes in as $1, not -I{}: BSD xargs on macOS limits -I replacements to 255 bytes
+# the file goes in as $1, not -I{}: BSD xargs on macOS limits -I replacements to 255 bytes. Each object is written under
+# a temporary name and renamed when complete: an interrupted build must not leave a cut-short .o that later builds reuse
 (cd "$SIM/lvgl" && find src -name '*.c') |
-  xargs -P 8 -n 1 sh -c 'o="$OUT/$(echo "$1" | tr / _).o"; [ -f "$o" ] || $CC $FLAGS -c "$SIM/lvgl/$1" -o "$o"' _
+  xargs -P 8 -n 1 sh -c 'o="$OUT/$(echo "$1" | tr / _).o"; [ -f "$o" ] || { $CC $FLAGS -c "$SIM/lvgl/$1" -o "${o%.o}.part.o" && mv "${o%.o}.part.o" "$o"; }' _

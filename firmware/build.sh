@@ -96,7 +96,7 @@ for d in sdkconfig.base.* sdkconfig.brewdeck.*; do
   [[ -f "$BP/sdkconfig" && "$d" -nt "$BP/sdkconfig" ]] && { rm -f "$BP/sdkconfig"; echo "$d changed: the settings are made again"; break; }
 done
 idf.py -B "$BP" -DSDKCONFIG="$BP/sdkconfig" -DBREWDECK_BOARD="$BOARD" -DBREWDECK_UI="$UI" -DBREWDECK_DEBUG="$DEBUG" \
-  -DBREWDECK_ONLY="$ONLY" -DBREWDECK_DEFINES="$(echo ${DEFINES:-} | tr ' ' ';')" build
+  -DBREWDECK_ONLY="$ONLY" -DBREWDECK_DEFINES="$(printf '%s' "${DEFINES:-}" | tr -s ' ' ';')" build
 # the names flash.sh and the release take; boot_app0.bin = the OTA data partition's start state (boot app0)
 cp "$BP/brewdeck.bin" "$BP/firmware.bin"
 cp "$BP/bootloader/bootloader.bin" "$BP/bootloader.bin"
@@ -114,8 +114,9 @@ if (( OTA )); then   # over Wi-Fi to the debug web server (src/core/ota.h)
   echo "Screen runs: $BEFORE"
   [[ "$BEFORE" == *"on trial"* ]] && { echo "Its firmware is still on its 60 s trial: try again in a minute" >&2; exit 1; }
   echo "Sending $(wc -c < "$BP/firmware.bin" | tr -d ' ') bytes to $HOST ..."
-  # a refusal comes before the image is read, then the screen closes: curl reports a reset, the answer is still there
-  ANS="$(curl -4 -s -m 300 -H "Expect:" -H "X-OTA-Token: $TOKEN" -H "Content-Type: application/octet-stream" \
+  # a refusal comes before the image is read, then the screen closes: curl reports a reset, the answer is still there.
+  # The password goes in as a header file, not an argument: arguments are visible to every process (ps)
+  ANS="$(curl -4 -s -m 300 -H "Expect:" -H @<(printf 'X-OTA-Token: %s\n' "$TOKEN") -H "Content-Type: application/octet-stream" \
          --data-binary @"$BP/firmware.bin" "http://$HOST/ota" || true)"
   [[ -n "$ANS" ]] || { echo "no answer from $HOST: the upload failed; nothing changed" >&2; exit 1; }
   echo "Screen: $ANS"
