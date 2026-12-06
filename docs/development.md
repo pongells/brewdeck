@@ -28,8 +28,8 @@ For scripts the emulator reads commands on stdin, one per line: `key s`, `tap x 
 `click x y` (window coordinates), `button <panel label>`, `wait ms`, `save f.raw` (RGB565, `sim/topng.py` converts it),
 `savewin f.bmp`, `redraw` (the whole screen; a `save` before and after checks that partial redraws left nothing behind),
 `quit`. Lines starting with `#` are comments. Every command the UI asks the core for is printed as `ui -> core: ...`
-(and written to the file in `EMU_CMDLOG`); two checks look at them: `expect_no_cmd` (no command since the previous
-check; reads of stored shots do not count) and `expect_cmd <text>` (a command starting with that text, e.g. `expect_cmd
+(and written to the file in `EMU_CMDLOG`); two checks look at them: `expect_no_cmd [text]` (no command since the
+previous check, or none containing the text; reads of stored shots do not count) and `expect_cmd <text>` (a command starting with that text, e.g. `expect_cmd
 select id=7`). Checks print PASS / FAIL, and the emulator exits with 1 if one failed. Tags (the names a UI gives its
 objects, [ui-features.md](ui-features.md#how-the-checks-work)): `tags` lists them (shown / covered / hidden, position,
 text), `tap_tag <tag>`, `hold_tag <tag> <ms>`, `expect_visible <tag> [ms]`, `expect_hidden <tag> [ms]`, `expect_text

@@ -66,7 +66,7 @@ it leaves a feature out on purpose: [Leaving features out](#leaving-features-out
 | T8 | "Not saved: the profile has other unsaved changes" | Optional | Test | an edit made elsewhere (`machine stopweight`), then a change on the screen: the change applies, the save is skipped and `info.notice` says "Not saved" |
 | T9 | A change asked for while the machine is busy is visibly refused, never silently ignored | Required | Test | during a shot or steam: the controls are hidden or disabled, or a tap shows `info.refusal`; no command reaches the machine |
 | T10 | Changes are unavailable while the machine cannot take commands yet (`bd_machine.commands_ready` false: it has just come back) | Expected | Test | `machine commands off`: taps on `action.temp_up`, `action.weight_up` and `action.flush` send nothing; `machine commands on`: they work again |
-| T11 | A change started on one profile is never sent to another (picked elsewhere before it went out) | Required | Test | + tapped, then `machine profile 1` before the change is sent: no command |
+| T11 | A change started on one profile is never sent to another (picked elsewhere before it went out) | Required | Test | + tapped on profile 7, then `machine profile 1` before a delayed change is sent: no command for profile 1 |
 
 ## Profiles
 

@@ -738,13 +738,16 @@ static void check(bool ok, const char *what) {
   printf("%s %s\n", ok ? "PASS" : "FAIL", what);
   if (!ok) shot_save((std::string("FAIL ") + what).c_str());   // what the screen showed when it failed
 }
-// expect_no_cmd: no command since the previous check (reads of stored shots do not count)
-static void expect_no_cmd(void) {
+// expect_no_cmd [text]: no command since the previous check (reads of stored shots do not count); with a text, none
+// that contains it (e.g. "profile=1": nothing for that profile)
+static void expect_no_cmd(const char *text) {
   std::string got;
   for (size_t i = g_cmd_from; i < g_cmds.size(); i++)
-    if (!g_cmds[i].read) got += (got.empty() ? "" : "; ") + g_cmds[i].line;
+    if (!g_cmds[i].read && (!text || g_cmds[i].line.find(text) != std::string::npos))
+      got += (got.empty() ? "" : "; ") + g_cmds[i].line;
   g_cmd_from = g_cmds.size();
-  check(got.empty(), got.empty() ? "expect_no_cmd" : ("expect_no_cmd: got " + got).c_str());
+  const std::string what = std::string("expect_no_cmd") + (text ? std::string(" ") + text : "");
+  check(got.empty(), got.empty() ? what.c_str() : (what + ": got " + got).c_str());
 }
 // expect_cmd <text>: a command since the previous check starts with the text (e.g. "select id=7")
 // expect_cmds 2 brew_temp profile=7 deg=96: 1 to 2 commands of that kind (its first word) since the previous check,
@@ -1542,7 +1545,9 @@ static bool cmd_line(const char *l, uint32_t now, SDL_Keycode *key) {
   } else if (sscanf(l, "fast %d", &a) == 1) {
     g_fast = a > 0 ? a : 1;
   } else if (!strcmp(l, "expect_no_cmd")) {
-    expect_no_cmd();
+    expect_no_cmd(NULL);
+  } else if (!strncmp(l, "expect_no_cmd ", 14)) {
+    expect_no_cmd(l + 14);
   } else if (!strncmp(l, "expect_cmd ", 11)) {
     expect_cmd(l + 11);
   } else if (!strncmp(l, "quit", 4)) return false;
