@@ -33,7 +33,8 @@ which changes only when a custom UI would need changes.
 - Ledger (Menu > Interface on the ESP32-P4): warnings for pressure left, no scale and low water; machine notices;
   Ready only once the boiler has held it 30 s after warming up; brew temperature, stop weight and Flush wait until
   the machine takes commands; Settings > Software shows the newest Brewdeck release and installs it or another
-  interface (two taps); a shot review (the whole shot against the targets or the last shot, with a cursor).
+  interface (two taps); a shot review (the whole shot against the targets or the last shot, with a cursor); the
+  profile preview with its limits.
 - Shared UI checks: T10 (changes unavailable until the machine takes commands) opens a value's editor first, as T1
   does, so it also runs on a UI without - / + on Ready. V4 (closing the review) applies only to a UI with a review: a
   feature named "(with V1)" is reported as not applicable when the UI leaves V1 out. X8 and X9 reach another UI's
