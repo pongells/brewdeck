@@ -8,7 +8,7 @@ is ready for wider use. The screen shows its version on the splash and in Menu >
 `v0.2.0-3-gabc1234`: 3 commits after v0.2.0). The UI API (`BD_API_VERSION` in `brewdeck_core.h`) has its own number,
 which changes only when a custom UI would need changes.
 
-## Unreleased
+## v0.6.0 (2026-12-13)
 
 - After a shot that stopped by itself (stop weight, end of the profile), switching the brew switch off goes back to
   Ready. A shot ended with the switch keeps its review, which closes as before. UI API: `bd_machine.brew_switch`
@@ -30,7 +30,7 @@ which changes only when a custom UI would need changes.
   longer rebuilds under a finger or jumps to the top when live values change; a restore the machine did not take is
   not shown as done; pull-to-refresh can no longer stay pulled down after the page was left mid-drag; the brew switch
   is read from the WebSocket only, so a late status reading cannot close the review of a shot ended with the switch.
-- Ledger (Menu > Interface on the ESP32-P4): warnings for pressure left, no scale and low water; machine notices;
+- Ledger 0.2 (Menu > Interface on the ESP32-P4): warnings for pressure left, no scale and low water; machine notices;
   Ready only once the boiler has held it 30 s after warming up; brew temperature, stop weight and Flush wait until
   the machine takes commands; Settings > Software shows the newest Brewdeck release and installs it or another
   interface (two taps); a shot review (the whole shot against the targets or the last shot, with a cursor); the
