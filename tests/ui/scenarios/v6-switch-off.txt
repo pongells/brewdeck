@@ -3,10 +3,11 @@
 # checks: V6
 wait 500
 wait_for screen.ready 10000
-# the recorded shot stops by itself; the switch stays on
+# the recorded shot stops by itself; the switch stays on a while (a UI tells this from a shot ended with the switch,
+# whose switch-off can be read ~1 s late, by seeing it still on a moment after the end; Brewdeck: 1.5 s)
 machine shot 10
 expect_visible screen.review 20000
-wait 1000
+wait 2000
 machine switch off
 expect_visible screen.ready 3000
 # the switch ends the shot: its review opens and stays
