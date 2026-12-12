@@ -97,7 +97,7 @@ it leaves a feature out on purpose: [Leaving features out](#leaving-features-out
 | V1 | Review: the whole shot, compared with the target or the previous shot | Expected | Tag + Look | `screen.review` |
 | V2 | The previous shot of the same profile is loaded once after a shot | Expected | Test | at most one previous-shot request per shot |
 | V3 | Scrub through the shot | Optional | Look | |
-| V4 | The review can be closed, and closes by itself | Required | Test | `action.close`: `screen.ready`; 60 s untouched: `screen.ready` |
+| V4 | The review can be closed, and closes by itself (with V1) | Required | Test | `action.close`: `screen.ready`; 60 s untouched: `screen.ready` |
 | V5 | Shot history, tap to review a stored shot | Optional | Tag | `screen.history` |
 | V6 | Brew switch off after a shot that stopped by itself goes back to Ready | Optional | Test | the shot stops with the switch on, then off: `screen.ready`; a shot ended with the switch keeps `screen.review` |
 
@@ -251,6 +251,10 @@ V1    missing   planned
 - A feature that is missing or omitted but whose tag is there anyway gets a warning, so the file does not go stale.
 - A feature the platform cannot do (a tablet has no Wi-Fi setup of its own) is not something a UI omits: the list
   itself says where a feature applies.
+- A feature whose name ends in "(with V1)" applies only to a UI that has V1: when the UI marks V1 omitted or missing,
+  the feature is reported as **not applicable** and its scenarios are skipped, so it needs no line of its own (a UI
+  without a review still has to close the shot's result by itself: B7).
 
 **The report.** A run prints the UI's status table from the results and the file together (done / partial / missing
-/ omitted per ID, with the notes) and writes it as `status.md`, so a UI needs no hand-kept feature table.
+/ omitted / not applicable per ID, with the notes) and writes it as `status.md`, so a UI needs no hand-kept feature
+table.

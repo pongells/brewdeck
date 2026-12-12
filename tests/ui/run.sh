@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Shared UI scenarios (docs/ui-features.md, "How the checks work"): builds the emulator for one UI, runs every
 # scenario in tests/ui/scenarios against it without a window (tests/ui/report.py) and prints the UI's status table:
-# done / partial / FAILED / missing / omitted / not checked yet / by hand per feature, from the results and the UI's
-# ui-features.txt. Output (status.md, emulator logs, the UI's commands) in tests/ui/out/<emulator>/.
+# done / partial / FAILED / missing / omitted / not applicable / not checked yet / by hand per feature, from the
+# results and the UI's ui-features.txt. Output (status.md, emulator logs, the UI's commands) in
+# tests/ui/out/<emulator>/.
 # Usage: tests/ui/run.sh [ui]    ui: a folder under firmware/src (default: ui, Brewdeck's own) or a path to a UI folder
 #        SCENARIO=x1 tests/ui/run.sh    only the scenarios whose file name starts with x1
 #        UI_OUT=<folder>                where the results go (a UI's own repo: its checks/ folder)

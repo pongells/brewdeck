@@ -5,7 +5,8 @@ Called by tests/ui/run.sh after it built the emulator for the UI. Reads:
   - docs/ui-features.md: the features (ID, level, check) from its tables;
   - <ui folder>/ui-features.txt: the UI's exceptions, one per line: "<ID> omitted|partial|missing <note>";
   - tests/ui/scenarios/*.txt: emulator scripts; each names what it checks in a "# checks: X1, O5" line.
-A scenario is skipped when every feature it checks is omitted or missing. Writes <out>/status.md and the logs.
+A scenario is skipped when every feature it checks is omitted, missing or not applicable (a feature named
+"... (with V1)" applies only when the UI has V1). Writes <out>/status.md and the logs.
 Exit 1 when a scenario failed or the exceptions file breaks the rules.
 """
 import argparse, concurrent.futures, html, os, re, shutil, struct, subprocess, sys, zlib
@@ -25,8 +26,9 @@ def read_features(path):
         m = re.match(r'^\| ([A-Z]\d+) \| (.*?) \| (Required|Expected|Optional) \| (.*?) \|', line)
         if m:
             rest = line[m.end():]
+            needs = re.search(r'\(with ([A-Z]\d+)\)$', m[2].strip())
             feats.append(dict(id=m[1], name=m[2].strip(), level=m[3], check=m[4].strip(), section=section,
-                              checked=rest.rsplit('|', 1)[0] if '|' in rest else rest))
+                              checked=rest.rsplit('|', 1)[0] if '|' in rest else rest, needs=needs and needs[1]))
     return feats
 
 
@@ -183,7 +185,9 @@ def main():
     # The scenarios are independent (each emulator has its own memory, settings and output files): run them side by
     # side, JOBS at a time, then read the results in the scenario order. Default: two per CPU core (they mostly wait in
     # real time, ~0.7 s of CPU per scenario; all 42 at once on 10 cores passed as reliably as one by one).
-    left_out = lambda ids: ids and all(exc.get(i, ('',))[0] in ('omitted', 'missing') for i in ids)
+    # not applicable: a feature "(with V1)" on a UI that left V1 out
+    na = {f['id']: f['needs'] for f in feats if f['needs'] and exc.get(f['needs'], ('',))[0] in ('omitted', 'missing')}
+    left_out = lambda ids: ids and all(i in na or exc.get(i, ('',))[0] in ('omitted', 'missing') for i in ids)
     jobs = max(1, int(os.environ.get('JOBS') or 2 * (os.cpu_count() or 1)))
     todo = [(name, path) for name, path, ids in scenarios if not left_out(ids)]
     done_n = [0]
@@ -232,7 +236,12 @@ def main():
         res = results.get(f['id'])
         ftags = [t for t in re.findall(r'`([a-z_]+\.[a-z_.<>]+)`', f['checked'])] if 'Tag' in f['check'] else []
         absent = sorted({t for _, _, m in (res or []) for t in m})
-        if st in ('omitted', 'missing'):
+        if f['id'] in na:
+            status, note = 'not applicable', 'needs %s, %s here' % (na[f['id']], exc[na[f['id']]][0])
+            if st:
+                warnings.append('%s does not apply (it needs %s): its line in ui-features.txt can go'
+                                % (f['id'], na[f['id']]))
+        elif st in ('omitted', 'missing'):
             status = st
             if any(t in seen for t in ftags):
                 warnings.append('%s is marked %s, but its tag %s is there' % (f['id'], st, ' / '.join(ftags)))
@@ -267,7 +276,7 @@ def main():
     counts = {}
     for r in rows:
         counts[r['status']] = counts.get(r['status'], 0) + 1
-    order = ('done', 'partial', 'FAILED', 'missing', 'omitted', 'not checked yet', 'by hand')
+    order = ('done', 'partial', 'FAILED', 'missing', 'omitted', 'not applicable', 'not checked yet', 'by hand')
     summary = ', '.join('%d %s' % (counts[s], s) for s in order if s in counts)
 
     # terminal
