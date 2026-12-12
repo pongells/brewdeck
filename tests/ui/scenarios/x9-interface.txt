@@ -1,12 +1,12 @@
 # X9 the interfaces of the newest release are listed and another one installs only after a confirmation (Brewdeck:
 # Menu > Interface, a row opens its details, Install there, Tap again). The emulator's Menu button opens Brewdeck's
-# menu only; another UI's is reached through action.menu.
+# menu only; another UI's is reached through action.menu (still shown: nothing opened).
 # checks: X9
 wait_for screen.ready 10000
 # no release check answered yet (the first 90 s after a start): a UI may offer action.interface_check
 machine catalog off
 button Menu
-if_hidden action.interface : tap_tag action.menu
+if_shown action.menu : tap_tag action.menu
 wait 600
 tap_tag action.interface
 expect_visible screen.interface 2000
