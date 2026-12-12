@@ -5,7 +5,7 @@
       "name": "ledger",
       "title": "Ledger",
       "repo": "pongells/brewdeck-ui-ledger",
-      "commit": "7de684d1f1e9fc89be67b3ccf8b0a09992ebf646",
+      "commit": "a31f8ef73338a34da722ccca8e5b38811bce0151",
       "folder": "ui",
       "license": "MIT",
       "description": "Light and printed-looking: the boiler temperature set huge, the profile's values in ruled rows."
