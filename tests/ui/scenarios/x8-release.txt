@@ -1,8 +1,14 @@
 # X8 a newer release is shown and installs only after a confirmation (Brewdeck: Menu > About, Install, Tap again).
+# The emulator's About button opens Brewdeck's page only; another UI's is reached through action.menu, then
+# action.interface when the release is shown with the interfaces.
 # checks: X8
 wait_for screen.ready 10000
 release v0.3.0
 button About
+if_hidden info.release : tap_tag action.menu
+wait 600
+if_hidden info.release : tap_tag action.interface
+wait 600
 expect_text info.release v0.3.0 2000
 shot X8: a newer release
 tap_tag action.release_install

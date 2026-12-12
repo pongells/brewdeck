@@ -32,7 +32,8 @@ which changes only when a custom UI would need changes.
   is read from the WebSocket only, so a late status reading cannot close the review of a shot ended with the switch.
 - Shared UI checks: T10 (changes unavailable until the machine takes commands) opens a value's editor first, as T1
   does, so it also runs on a UI without - / + on Ready. V4 (closing the review) applies only to a UI with a review: a
-  feature named "(with V1)" is reported as not applicable when the UI leaves V1 out.
+  feature named "(with V1)" is reported as not applicable when the UI leaves V1 out. X8 and X9 reach another UI's
+  release and interface pages through its tagged menu, and tap an interface's pictures only when the UI offers them.
 
 ## v0.5.0 (2026-11-30)
 
