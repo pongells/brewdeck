@@ -57,7 +57,7 @@ if [[ $BOARD == s3 ]]; then
 cat > "$OUT/INSTALL.txt" <<EOF
 Brewdeck $VER: unofficial Wi-Fi screen for Gaggiuino machines (not affiliated with the Gaggiuino project).
 For a Sunton ESP32-8048S043-style 4.3" ESP32-S3 screen. Full instructions and warnings:
-https://github.com/pongells/brewdeck#hardware
+https://github.com/pongells/brewdeck#esp32-s3-screen (warnings: #hardware)
 
 Brewdeck needs its OWN screen: never flash the screen fitted to your machine (on Gen 3 it also runs the machine's
 Wi-Fi and web UI). You need esptool v5 (brew install esptool, or pip install esptool) and bash (macOS, Linux).

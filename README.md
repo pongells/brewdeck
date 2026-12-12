@@ -16,8 +16,9 @@ Use it on a [headless](https://gaggiuino.github.io/#/guides/interface-headless) 
 tucked away; everything else (editing profiles, settings, maintenance) stays in the machine's web UI.
 
 **Try it** in the [web demo](https://pongells.github.io/brewdeck/) (no hardware, a recorded machine). **You need** a
-spare 4.3" ESP32 touchscreen (the Guition JC4880P443 or a Sunton ESP32-8048S043-style board, see [Hardware](#hardware))
-and a Mac or Linux computer to flash it ([Installing](#installing)).
+spare 4.3" ESP32 touchscreen, best the Guition JC4880P443 (ESP32-P4; a Sunton ESP32-8048S043-style ESP32-S3 board
+also works, with less: see [Hardware](#hardware)), and a Mac or Linux computer to flash it once
+([Installing](#installing)).
 
 It is also a base for your own screens and interfaces on Gaggiuino's network API. Wi-Fi, finding the machine, live
 data, shots and the few commands live in a core behind one C header, so a new interface (any graphics library) or
@@ -95,9 +96,11 @@ also send their log to a log server you set.
 > screen also runs the machine's Wi-Fi, web UI and network API, which Brewdeck itself needs. Use a spare screen.
 
 - **Screen**: one of two tested 4.3" touchscreens, both powered over USB-C:
+  - **the Guition JC4880P443** (ESP32-P4, 480x800 MIPI-DSI panel shown in landscape, Wi-Fi through an ESP32-C6): the
+    main board, the one Brewdeck is developed and tested on. Installing: [below](#esp32-p4-board).
   - a Sunton ESP32-8048S043-style 800x480 RGB panel with an ESP32-S3 (16 MB flash, 8 MB PSRAM) and GT911 capacitive
-    touch. Pins and timings: [`firmware/src/board/s3/board.h`](firmware/src/board/s3/board.h).
-  - the Guition JC4880P443 with an ESP32-P4, see [below](#esp32-p4-board).
+    touch. It runs the same screens, shots and steam, but has less: see [ESP32-S3 screen](#esp32-s3-screen). Pins and
+    timings: [`firmware/src/board/s3/board.h`](firmware/src/board/s3/board.h).
 - **Machine**: a Gaggiuino machine with its Wi-Fi web UI, on the same 2.4 GHz network as the screen. Tested with one
   machine (Gaggiuino core 8aaf6f0 on an STM32U585 board, release c929939, then 11a5ca1: fine on the machine; only a
   *spare screen* that received such an update is locked, see below); a Gaggiuino update can change the protocol.
@@ -112,11 +115,81 @@ then writes it plainly), but that is untested: if you try one, please say how it
 
 ## Installing
 
-For the Sunton ESP32-S3 screen; the P4 board is [below](#esp32-p4-board). You need
-[esptool](https://github.com/espressif/esptool) v5 (`brew install esptool` or `pip install esptool`; esptool 4.x spells
-the commands `read_flash` / `write_flash`) and bash (macOS, Linux; on Windows untested, WSL may work). The serial port
-is `/dev/cu.usbserial-…` on macOS, `/dev/ttyUSB0` or similar on Linux: to find it, list `ls /dev/cu.*` (Linux:
-`ls /dev/tty*`) before and after plugging the screen in; the new entry is the screen.
+The ESP32-P4 board first; the ESP32-S3 screen [below](#esp32-s3-screen).
+
+### ESP32-P4 board
+
+The Guition JC4880P443 is a retail board with no flash encryption. It runs every screen live from the machine, through
+shots (brewing, review, previous shot, history) and steam, updates itself over Wi-Fi (Menu > About) and can switch to
+another interface (Menu > Interface). You need [esptool](https://github.com/espressif/esptool) v5 (`brew install
+esptool` or `pip install esptool`) and bash (macOS, Linux). Use the USB-C socket that carries data (on our board the
+top one, marked D4D5; the other one only powers it). Its port is `/dev/cu.usbmodem…` on macOS, `/dev/ttyACM0` or
+similar on Linux.
+
+**1. Fit a 2.4 GHz antenna.** The board's Wi-Fi (the ESP32-C6) is wired to the small IPEX Gen3 (MHF3) socket on the
+module, next to its shield: without an antenna it still joins, but weakly. On our board, by the machine: about -83 dBm
+without one, -60 dBm with a 3 cm flexible 2.4 GHz antenna stuck inside the case, away from the board's metal. Plug it
+in only with the board unpowered, and press it straight on.
+
+**2. Download a release.** Download `brewdeck-<version>-esp32p4.zip` from
+[Releases](https://github.com/pongells/brewdeck/releases), unzip it and open a terminal in its folder. Its INSTALL.txt
+holds the same steps.
+
+**3. Back up its flash** (the whole 16 MB), into that folder's `backup/`. It is the only way back to Guition's
+firmware: keep a copy somewhere safe too.
+
+```sh
+mkdir -p backup
+esptool --port /dev/cu.usbmodemXXXX --baud 460800 read-flash 0 0x1000000 backup/p4-guition-original.bin
+ls -l backup/p4-guition-original.bin    # must be exactly 16777216 bytes
+```
+
+**4. Flash it** (`DRY_RUN=1` shows what it would do):
+
+```sh
+GAGGI_BACKUP=backup/p4-guition-original.bin PORT=/dev/cu.usbmodemXXXX ./flash.sh
+```
+
+**5. Update its Wi-Fi chip, once.** Boards ship with older ESP32-C6 firmware (with very old versions the first Wi-Fi
+join drops at every start). The package's `c6-update/` sends the ESP-Hosted version Brewdeck uses over the board's own
+link to the C6 (no network needed; the C6 boots it only when it arrived complete, else it keeps its current firmware;
+progress in the [serial log](docs/development.md#serial-log)). Then flash Brewdeck again (step 4):
+
+```sh
+GAGGI_BACKUP=backup/p4-guition-original.bin PORT=/dev/cu.usbmodemXXXX ./flash.sh c6-update
+```
+
+**6. Set it up on the screen.** It starts on "No Wi-Fi set up": choose your network and type the password. It then
+looks for the machine as `gaggiuino.local`; another name or an IP can be set under Menu > Wi-Fi (tap the connected
+network, then Machine). On the network the screen is `brewdeck-p4`.
+
+**Updating**: over Wi-Fi. Menu > About shows a newer release with an Install button (the screen checks once a day); if
+a new version does not run properly, it goes back to the old one by itself.
+
+**Back to Guition's firmware**: check the backup's size again, then write it back:
+`esptool --port /dev/cu.usbmodemXXXX --baud 460800 write-flash 0x0 backup/p4-guition-original.bin`.
+
+**Building it yourself** instead of a release: [Building](#building), then from `firmware/`, with the backup at
+`backup/p4-guition-original.bin` in the repository root (or `GAGGI_BACKUP=` pointing at it): `./build.sh ui-p4 --flash`
+and, once, `./build.sh p4-c6-update --flash` followed by `ui-p4` again.
+
+Pins: [`firmware/src/board/p4/board.h`](firmware/src/board/p4/board.h).
+
+### ESP32-S3 screen
+
+The Sunton ESP32-8048S043-style board runs the same screens as the P4, live from the machine through shots and steam,
+but has less:
+- **No updates over Wi-Fi**: it lacks the internal memory for the secure connection to GitHub. Each new release is
+  flashed over USB (Updating, below).
+- **No other interfaces**: Menu > Interface, and so other UIs such as Ledger, are ESP32-P4 only.
+- **Start-up options**: "the previous firmware" only, not "install the newest Brewdeck".
+- **Tested on one unit**: a spare Gaggiuino Gen 3 screen (see [Hardware](#hardware)); a Sunton bought on its own is
+  untested.
+
+You need [esptool](https://github.com/espressif/esptool) v5 (`brew install esptool` or `pip install esptool`; esptool
+4.x spells the commands `read_flash` / `write_flash`) and bash (macOS, Linux; on Windows untested, WSL may work). The
+serial port is `/dev/cu.usbserial-…` on macOS, `/dev/ttyUSB0` or similar on Linux: to find it, list `ls /dev/cu.*`
+(Linux: `ls /dev/tty*`) before and after plugging the screen in; the new entry is the screen.
 
 **1. Check the screen** (reads only, writes nothing). "Flash Encryption: Enabled" is a Gaggiuino Gen 3 screen,
 "Disabled" a plain board; "Secure download mode" means it is locked and cannot take other firmware.
@@ -170,31 +243,6 @@ write it back as it is, **without** `--encrypt` (a Gen 3 backup already holds th
 ```sh
 esptool --port /dev/cu.usbserial-XXXX --baud 460800 write-flash 0x0 backup/gaggiuino-screen-backup.bin
 ```
-
-### ESP32-P4 board
-
-The Guition JC4880P443 (ESP32-P4, 4.3" 480x800 MIPI-DSI panel shown in landscape, Wi-Fi through an ESP32-C6) is a
-retail board with no flash encryption. It runs every screen live from the machine, through shots (brewing, review,
-previous shot, history) and steam. **Fit a 2.4 GHz antenna** (step 4 below): without one its Wi-Fi is weak. Use the
-USB-C socket that carries data (on our board the top one, marked D4D5; the other one only powers it). Each release has
-a package for it, `brewdeck-<version>-esp32p4.zip`: follow its INSTALL.txt. Or build it (next section), from
-`firmware/`:
-
-1. Back up its flash (also 16 MB) as in step 3, to `backup/p4-guition-original.bin` at the repository root, where
-   `build.sh` looks for it (or point `GAGGI_BACKUP` at it; a plain board
-   can also be flashed without one, `NO_BACKUP=1`). Its port is `/dev/cu.usbmodem…` on macOS, `/dev/ttyACM0` on Linux.
-2. `./build.sh ui-p4 --flash`, then join Wi-Fi on the screen. On the network it is `brewdeck-p4`.
-3. Update the board's ESP32-C6 (its Wi-Fi chip) once, to the ESP-Hosted version the firmware uses: boards ship with
-   older C6 firmware (with very old versions the first Wi-Fi join drops at every start).
-   `./build.sh p4-c6-update --flash` builds the C6 firmware from `firmware/c6` and installs it over the board's own
-   link to the C6 (no network needed; the C6 boots it only when it arrived complete; progress in the
-   [serial log](docs/development.md#serial-log)), then flash `ui-p4` again.
-4. Fit an antenna. The board's Wi-Fi (the ESP32-C6) is wired to the small IPEX Gen3 (MHF3) socket on the module, next
-   to its shield: without an antenna it still joins, but weakly. On our board, by the machine: about -83 dBm without
-   one, -60 dBm with a 3 cm flexible 2.4 GHz antenna stuck inside the case, away from the board's metal. Plug it in
-   only with the board unpowered, and press it straight on.
-
-Pins: [`firmware/src/board/p4/board.h`](firmware/src/board/p4/board.h).
 
 ## Building
 
