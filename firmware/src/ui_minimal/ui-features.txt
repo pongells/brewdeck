@@ -57,6 +57,7 @@ U1    missing   no menu, Wi-Fi or machine address pages
 U2    omitted   example: no menu
 U3    omitted   example: no menu
 U4    omitted   example: no menu
+U5    omitted   example: no sounds
 W1    missing   no Wi-Fi pages
 W2    omitted   example: no Wi-Fi pages
 W3    missing   no machine address page

@@ -138,6 +138,7 @@ it leaves a feature out on purpose: [Leaving features out](#leaving-features-out
 | U2 | Scale page | Optional | Tag | `screen.scale` |
 | U3 | Display settings (brightness, dim time) | Optional | Tag | `screen.display` |
 | U4 | About: versions, uptime, why it last restarted, the machine's versions | Expected | Tag | `screen.about` |
+| U5 | Sounds (`bd_sound`, on a board with a speaker: `bd_sound_available`): a setting for which moments make a sound, off by default; at least the pressure-release countdown | Optional | Tag | `screen.sound` |
 
 ## Wi-Fi and the machine's address
 
