@@ -227,6 +227,16 @@ pre b { color: var(--text); font-weight: 500; }
 .uis img { display: block; width: 100%; height: auto; margin-bottom: 10px; border-radius: 10px; box-shadow: 0 0 0 1px #34343A; }
 .uis b { font-size: 17px; font-weight: 600; }
 .uis li span { color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.feats { margin-top: 96px; padding-top: 56px; border-top: 1px solid var(--line); }
+.feats h2 { font-size: 34px; margin-bottom: 14px; }
+.feats .lead { margin: 0; max-width: 72ch; color: var(--muted); font-size: 17px; text-wrap: pretty; }
+.feats ul { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 40px; }
+.feats li { display: flex; flex-direction: column; gap: 4px; padding: 16px 0; border-top: 1px solid var(--line); min-width: 0; }
+.feats b { font-size: 17px; font-weight: 600; }
+.feats li span { color: var(--muted); font-size: 15px; text-wrap: pretty; }
+@media (max-width: 1000px) { .feats { margin-top: 64px; } .feats ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .feats ul { grid-template-columns: 1fr; } }
 @media (max-width: 1000px) { .uis { margin-top: 64px; } .uis ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .uis ul { grid-template-columns: 1fr; } }
 
@@ -264,6 +274,7 @@ footer p { margin: 0; }
     <img src="logo.svg" alt="">
     <span class="name">Brewdeck</span>
     <nav>
+      <a href="#features">Features</a>
       <a href="#build">Install</a>
       <a href="https://github.com/pongells/brewdeck/blob/main/docs/manual.md">Manual</a>
       <a class="gh" href="https://github.com/pongells/brewdeck">GitHub</a>
@@ -341,6 +352,26 @@ footer p { margin: 0; }
     </aside>
   </div>
   <p class="sr" id="live" aria-live="polite"></p>
+
+  <section class="feats" id="features">
+    <h2>What it does</h2>
+    <p class="lead">Everything happens over Wi-Fi: the screen reads the machine and sends only the few commands below
+      its buttons. The full tour, with animations: the <a href="https://github.com/pongells/brewdeck/blob/main/docs/manual.md">user manual</a>.</p>
+    <ul>
+      <li><b>Ready at a glance</b><span>Boiler temperature and state, the active profile with a preview of its pressure and flow, pressure, scale and water status.</span></li>
+      <li><b>Everyday controls</b><span>Pick a profile, set brew temperature and stop weight. Saved on the machine; Reset brings a profile&#x27;s own values back.</span></li>
+      <li><b>Live shots</b><span>Pressure, flow, weight and temperature drawn as the shot runs, with the profile&#x27;s targets dashed.</span></li>
+      <li><b>Shot review</b><span>Scrub through a finished shot against the targets or your previous shot. The machine&#x27;s stored shots are one tap away.</span></li>
+      <li><b>Steam and flush</b><span>Boiler temperature against the steam set point; tap for flush mode, hold for the machine&#x27;s timed flush.</span></li>
+      <li><b>Machine notices</b><span>The machine&#x27;s messages as banners and in a list, and a glow at the screen&#x27;s edges before it releases pressure.</span></li>
+      <li><b>Sounds</b><span>Pick a sound, or none, for the machine ready, a shot done, steam ready and each pressure release, and the volume. ESP32-P4 with a small speaker.</span></li>
+      <li><b>Standby</b><span>A dimmed clock after a while, and the screen switches itself off when unused or when the machine is off.</span></li>
+      <li><b>Setup on the screen</b><span>Join Wi-Fi with the on-screen keyboard; the machine is found by name or IP. Problems are named, with the fix.</span></li>
+      <li><b>Updates over Wi-Fi</b><span>A newer release shows in the menu and installs over Wi-Fi, signed and checked, with the old one kept as a fallback (ESP32-P4).</span></li>
+      <li><b>Other interfaces</b><span>Switch to another interface, such as Ledger, from the menu (ESP32-P4).</span></li>
+      <li><b>Start-up options</b><span>Hold the screen while it starts to go back to the previous firmware or install the newest Brewdeck.</span></li>
+    </ul>
+  </section>
 
   <section class="uis" id="interfaces">
     <h2>Interfaces</h2>
