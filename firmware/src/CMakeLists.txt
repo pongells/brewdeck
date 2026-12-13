@@ -31,7 +31,7 @@ set(reqs app_update esp_app_format esp_driver_gpio esp_driver_i2c esp_driver_led
          esp_driver_usb_serial_jtag esp_event esp_http_client esp_hw_support esp_lcd esp_mm esp_netif esp_partition
          esp_system esp_timer esp_wifi freertos heap log lwip mbedtls nvs_flash spi_flash)
 if(board STREQUAL "p4")
-  list(APPEND reqs esp_driver_ppa)
+  list(APPEND reqs esp_driver_i2s esp_driver_ppa)   # I2S: the audio codec (board/p4/sound.cpp)
 endif()
 idf_component_register(SRCS ${srcs}
                        INCLUDE_DIRS "." "core" "board/common" "board/${board}" "../include"

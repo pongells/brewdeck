@@ -56,6 +56,8 @@ A tour of every screen, with animations: **[User manual](docs/manual.md)**.
 - **Flush**: tap for flush mode, hold for the machine's timed flush.
 - **Machine notices**: the machine's notifications as banners and in a list; an edge glow warns before the machine
   releases pressure.
+- **Sounds** (ESP32-P4 with a small speaker): pick a sound, or none, for the machine being ready after warming up, a
+  shot done, steam ready and each pressure release, and the volume (Menu > Display > Sound; all off by default).
 - **Standby**: a dimmed clock after a while (optionally bouncing around), and the screen switches itself off when
   it has been unused for a long time or the machine is switched off.
 - **Setup on the screen**: join Wi-Fi with the on-screen keyboard; find the machine by name (mDNS) or IP. If something
@@ -97,7 +99,9 @@ also send their log to a log server you set.
 
 - **Screen**: one of two tested 4.3" touchscreens, both powered over USB-C:
   - **the Guition JC4880P443** (ESP32-P4, 480x800 MIPI-DSI panel shown in landscape, Wi-Fi through an ESP32-C6): the
-    main board, the one Brewdeck is developed and tested on. Installing: [below](#esp32-p4-board).
+    main board, the one Brewdeck is developed and tested on. Installing: [below](#esp32-p4-board). Optional: a small
+    8 ohm speaker in its 2-pin speaker socket (CN1, MX1.25; not CN4 "BAT", the battery's) for the sound before a
+    sounds.
   - a Sunton ESP32-8048S043-style 800x480 RGB panel with an ESP32-S3 (16 MB flash, 8 MB PSRAM) and GT911 capacitive
     touch. It runs the same screens, shots and steam, but has less: see [ESP32-S3 screen](#esp32-s3-screen). Pins and
     timings: [`firmware/src/board/s3/board.h`](firmware/src/board/s3/board.h).
@@ -183,6 +187,7 @@ but has less:
   flashed over USB (Updating, below).
 - **No other interfaces**: Menu > Interface, and so other UIs such as Ledger, are ESP32-P4 only.
 - **Start-up options**: "the previous firmware" only, not "install the newest Brewdeck".
+- **No sound**: it has no audio hardware, so Menu > Display has no Sound page.
 - **Tested on one unit**: a spare Gaggiuino Gen 3 screen (see [Hardware](#hardware)); a Sunton bought on its own is
   untested.
 

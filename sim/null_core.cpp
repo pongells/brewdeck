@@ -16,6 +16,9 @@ void bd_wifi_forget(void) {}
 void bd_wifi_retry(void) {}
 void bd_set_machine_address(const char *) {}
 void bd_set_backlight(int) {}
+bool bd_sound_available(void) { return true; }   // drawn as on the ESP32-P4 board (the Sound row shows)
+void bd_sound(bd_sound_kind) {}
+void bd_sound_volume(int) {}
 const bd_release *bd_release_info(void) { static bd_release r; return &r; }
 uint32_t bd_seq_release(void) { return 0; }
 void bd_release_check(void) {}

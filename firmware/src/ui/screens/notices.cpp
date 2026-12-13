@@ -80,6 +80,7 @@ static lv_obj_t *g_fr[4];
 static int g_fr_mode = 0;                          // 0 off, 1 countdown, 2 releasing
 static int g_fr_opa = 0;                           // 0-255
 static uint32_t g_fr_ms = 0;                       // last beat / release message
+static uint32_t g_fr_beat_ms = 0;                  // last countdown beat (0 = none, or a release came after it)
 static const int FR_D = 48;                        // glow depth (px)
 // Drawn per pixel into the finished strip: a faint blue over near-black has only a few RGB565 levels, so the fade is
 // mixed in 8.8 fixed point and an ordered 4x4 (Bayer) threshold of one 565 step is added before rounding (dithering).
@@ -175,6 +176,13 @@ static void fr_fade(int from, int to, uint32_t ms) {
 }
 static void fr_event(int mode) {                   // 1 = a countdown beat, 2 = releasing
   for (lv_obj_t *f : g_fr) lv_obj_set_hidden(f, false);
+  // a sound at the first beat of each countdown: water comes at its end. The machine checks every 30 s while its
+  // switches are off and counts down 3..0 in the last ~3 s before a check, so a beat is a new countdown after a
+  // release message or 10 s without a beat
+  if (mode == 1) {
+    if (!g_fr_beat_ms || lv_tick_elaps(g_fr_beat_ms) > 10000) ui_sound_event(SE_RELEASE);
+    g_fr_beat_ms = stamp_nz(lv_tick_get());
+  } else g_fr_beat_ms = 0;
   g_fr_mode = mode;
   g_fr_ms = stamp_nz(lv_tick_get());
   if (mode == 1) fr_fade(255, 64, 700);

@@ -27,6 +27,7 @@ static uint32_t SDL_GetTicks(void) { return (uint32_t)emscripten_get_now(); }
 #include "pb.h"
 #include "live.h"
 #include "core_state.h"                    // the fake core keeps its state like the device core
+#include "sound_notes.h"                   // the sounds' notes, as the ESP32-P4 board plays them
 // Brewdeck's UI test hooks (the panel's "Go to screen" buttons): another UI (UI=<folder> sim/build-emu.sh) does not
 // have them, so these do nothing unless Brewdeck's UI is linked (its definitions win over the weak ones)
 #define EMU_WEAK __attribute__((weak))
@@ -964,6 +965,56 @@ void bd_wifi_forget(void) { cmd_log(false, NULL, "wifi_forget"); on_forget(); }
 void bd_wifi_retry(void) { cmd_log(false, NULL, "wifi_retry"); on_retry(); }
 void bd_set_machine_address(const char *host) { cmd_log(false, NULL, "machine_address host=\"%s\"", host); on_mhost(host); }
 void bd_set_backlight(int pct) { on_backlight(pct); }
+// sound: as the ESP32-P4 board with a speaker. Played on the computer's audio output with the board's notes
+// (sound_notes.h); the volume steps are the board's (6 dB apart). Printed only when muted: EMU_MUTE=1, scripts with
+// EMU_SHOTS (the UI tests), SDL_VIDEODRIVER=dummy, no audio output, or the web demo (no SDL there).
+static int g_volume = BD_SOUND_VOLUME_DEFAULT;
+#ifdef EMU_WEB
+static const int g_audio = 0;
+static void audio_open(void) {}
+#else
+static SDL_AudioDeviceID g_audio = 0;
+static const int AUDIO_RATE = 44100;
+static void audio_open(void) {
+  const char *v = getenv("SDL_VIDEODRIVER");
+  if (getenv("EMU_MUTE") || getenv("EMU_SHOTS") || (v && !strcmp(v, "dummy"))) return;
+  if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) { printf("sound: no audio (%s), printed only\n", SDL_GetError()); return; }
+  SDL_AudioSpec want, have;
+  SDL_zero(want);
+  want.freq = AUDIO_RATE;
+  want.format = AUDIO_S16SYS;
+  want.channels = 1;
+  want.samples = 1024;
+  g_audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
+  if (!g_audio) { printf("sound: no audio (%s), printed only\n", SDL_GetError()); return; }
+  SDL_PauseAudioDevice(g_audio, 0);
+}
+#endif
+bool bd_sound_available(void) { return true; }
+void bd_sound(bd_sound_kind kind) {
+  static const char *const N[BD_SOUND_KINDS] = {"beep", "double", "chime", "rising"};
+  if (kind < 0 || kind >= BD_SOUND_KINDS) return;
+  printf("screen: sound %s\n", N[kind]);
+#ifndef EMU_WEB
+  if (!g_audio) return;
+  // the board's steps; at the default volume (80 %) the notes play at their own level
+  const float gain = powf(10.0f, (sound_volume_db(g_volume) - sound_volume_db(BD_SOUND_VOLUME_DEFAULT)) / 20.0f);
+  static int16_t buf[AUDIO_RATE];                     // up to 1 s
+  int n = 0;
+  for (int i = 0; i < SOUND_MAX_NOTES && SOUND_NOTES[kind][i].ms; i++) {
+    const sound_note &note = SOUND_NOTES[kind][i];
+    const int total = AUDIO_RATE * note.ms / 1000;
+    for (int t = 0; t < total && n < AUDIO_RATE; t++)
+      buf[n++] = (int16_t)(32767.0f * gain * sound_sample(note, t, total, AUDIO_RATE));
+  }
+  SDL_ClearQueuedAudio(g_audio);                      // a new sound cuts the playing one short
+  SDL_QueueAudio(g_audio, buf, (Uint32)(n * sizeof buf[0]));
+#endif
+}
+void bd_sound_volume(int pct) {
+  g_volume = sound_volume_clamp(pct);
+  printf("screen: sound volume %d %%\n", g_volume);
+}
 const bd_core_info *bd_core(void) {
   bd_core_info *i = cs_info();
   i->uptime_s = SDL_GetTicks() / 1000;
@@ -1736,6 +1787,7 @@ int main(int argc, char **argv) {
   (void)argc;
   (void)argv;
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) { printf("SDL: %s\n", SDL_GetError()); return 1; }
+  audio_open();
   SDL_Window *win = SDL_CreateWindow("Brewdeck emulator (fake machine)", SDL_WINDOWPOS_CENTERED,
                                      SDL_WINDOWPOS_CENTERED, WIN_W, WIN_H, SDL_WINDOW_ALLOW_HIGHDPI);
   SDL_Renderer *ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);

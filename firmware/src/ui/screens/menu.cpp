@@ -17,6 +17,7 @@ static lv_obj_t *g_info[MENU_PAGES][7];            // status page values: [page]
 static lv_obj_t *g_disp_val[2];                    // Display page: brightness, idle time
 // Display page toggles: [0] idle clock Still / Bouncing, [1] splash at start On / Off
 static lv_obj_t *g_disp_tog[2][2], *g_disp_tog_l[2][2];
+static lv_obj_t *g_disp_sound, *g_disp_sound_v;   // Display: the Sound row (boards with a speaker) and its summary
 static void (*g_settings_cb)(int bright, int idle_min, bool bounce, bool splash) = NULL;
 bd_machine g_menu_live;
 int g_menu_link = BD_LINK_CONNECTING;
@@ -30,7 +31,6 @@ static lv_obj_t *g_rel_btn, *g_rel_lbl;
 static uint32_t g_rel_armed = 0;                 // lv_tick when Install was tapped once, 0 = not armed
 static uint32_t g_rel_note_at = 0;               // lv_tick of a refusal shown in the row ("machine busy")
 static const uint32_t REL_ARM_MS = 3000, REL_NOTE_MS = 4000;
-static void menu_refresh(void);
 static void on_rel_install(lv_event_t *e) {
   (void)e;
   if (!g_rel_armed) {                            // first tap: "Tap again" for 3 s (like Forget this network)
@@ -447,7 +447,7 @@ void ui_set_release(int state, const char *version, bool installing, const char 
 static const int IDLE_OPTS[] = {0, 1, 2, 5, 10, 20, 30, 60};
 static const char *const PAGE_NAMES[MENU_PAGES] = {"Display", "Scale", "Wi-Fi", "About", "", "", "Machine address",
                                                      "Shot history",
-                                                     "Interface", ""};
+                                                     "Interface", "", "Sound"};
 
 void ui_on_settings(void (*cb)(int bright, int idle_min, bool bounce, bool splash)) { g_settings_cb = cb; }
 void ui_set_settings(int bright, int idle_min, bool bounce, bool splash) {
@@ -480,7 +480,7 @@ static const char *scale_kind_text(const bd_machine *d) {
   }
 }
 
-static void menu_refresh(void) {
+void menu_refresh(void) {
   char b[64];
   const bd_machine *d = &g_menu_live;
   const bool on = g_menu_link == BD_LINK_ONLINE;
@@ -531,6 +531,13 @@ static void menu_refresh(void) {
       lv_obj_set_style_bg_opa(g_disp_tog[t][i], on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
       set_tc(g_disp_tog_l[t][i], on ? COL_TEXT : COL_MUTED);
     }
+  // Sound
+  if (g_disp_sound_v) {
+    const int n = sound_events_on();
+    if (n) snprintf(b, sizeof b, "%d on", n); else snprintf(b, sizeof b, "Off");
+    set_text(g_disp_sound_v, b);
+  }
+  sound_refresh();
   // Scale
   set_text(g_info[MP_SCALE][0], on ? scale_kind_text(d) : "Unknown");
   set_text(g_info[MP_SCALE][1], !on ? "Unknown" : d->scale_present ? "Connected" : "Not connected");
@@ -627,7 +634,8 @@ static void on_menu_back(lv_event_t *e) {
   (void)e;
   if (g_menu_cur >= 0 && g_menu_cur == g_menu_entry) { menu_close(); return; }   // back to the offline screen
   menu_show_page(g_menu_cur == MP_WIFI_DETAILS || g_menu_cur == MP_PASSWORD ? MP_WIFI
-                 : g_menu_cur == MP_ADDRESS ? MP_WIFI_DETAILS : g_menu_cur == MP_IFACE_DETAIL ? MP_INTERFACE : MP_LIST);
+                 : g_menu_cur == MP_ADDRESS ? MP_WIFI_DETAILS : g_menu_cur == MP_IFACE_DETAIL ? MP_INTERFACE
+                 : g_menu_cur == MP_SOUND ? MP_DISPLAY : MP_LIST);
 }
 static void on_menu_row(lv_event_t *e) { menu_show_page((int)(intptr_t)lv_event_get_user_data(e)); }
 static void menu_timer(lv_timer_t *t) {
@@ -667,7 +675,7 @@ static void on_disp_tog(lv_event_t *e) {          // user data: toggle * 2 + opt
 }
 // a Display row with a two-option toggle (idle clock, splash at start)
 static void disp_toggle_row(lv_obj_t *c, int t, const char *title, const char *a, const char *b) {
-  lv_obj_t *r = box(c, 0, 0, 752, 80, COL_BG, 0);
+  lv_obj_t *r = box(c, 0, 0, 752, DISP_ROW_H, COL_BG, 0);
   hairline(r, LV_BORDER_SIDE_BOTTOM);
   lv_obj_align(label(r, title, F_ROW, COL_TEXT), LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_t *tg = flex(r, LV_FLEX_FLOW_ROW, 2);
@@ -767,6 +775,7 @@ void build_menu(lv_obj_t *scr) {
   build_wifi(g_menu);                              // the Wi-Fi list and password / address pages
   build_hist(g_menu);                              // shot history
   build_interface_page();                          // interfaces of the newest release
+  build_sound_page(g_menu);                        // Display > Sound
   for (int k = 0; k < 5; k++) {
     if (k == MP_WIFI) continue;
     g_menu_page[k] = box(g_menu, 24, 96, 752, 360, COL_BG, 0);
@@ -777,7 +786,7 @@ void build_menu(lv_obj_t *scr) {
     if (k == MP_DISPLAY) {                        // Display: two steppers
       static const char *const D[2] = {"Brightness", "Dim after"};
       for (int i = 0; i < 2; i++) {
-        lv_obj_t *r = box(c, 0, 0, 752, 80, COL_BG, 0);
+        lv_obj_t *r = box(c, 0, 0, 752, DISP_ROW_H, COL_BG, 0);
         hairline(r, LV_BORDER_SIDE_BOTTOM);
         lv_obj_align(label(r, D[i], F_ROW, COL_TEXT), LV_ALIGN_LEFT_MID, 0, 0);
         // one stepper card, as wide as the toggles below (2 x 116 + 2 + 2 x 3)
@@ -796,11 +805,19 @@ void build_menu(lv_obj_t *scr) {
       }
       disp_toggle_row(c, 0, "Idle clock", "Still", "Bouncing");
       disp_toggle_row(c, 1, "Splash at start", "On", "Off");     // the boot splash (ui_splash)
-      lv_obj_t *n = label(c, "Dim after: minutes without a touch before the dim clock shows. "
-                             "Saved on this screen.", F_TEXT, COL_MUTED);
-      lv_label_set_long_mode(n, LV_LABEL_LONG_MODE_WRAP);
-      lv_obj_set_width(n, 752);
-      lv_obj_set_style_pad_top(n, 16, 0);
+      // Sound: opens its page; only on a board with a speaker (the ESP32-P4's socket)
+      lv_obj_t *r = g_disp_sound = box(c, 0, 0, 752, DISP_ROW_H, COL_BG, 0);
+      tag(r, "action.sound");
+      hairline(r, LV_BORDER_SIDE_BOTTOM);
+      lv_obj_align(label(r, "Sound", F_ROW, COL_TEXT), LV_ALIGN_LEFT_MID, 0, 0);
+      lv_obj_t *right = flex(r, LV_FLEX_FLOW_ROW, 12);
+      lv_obj_set_flex_align(right, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+      lv_obj_align(right, LV_ALIGN_RIGHT_MID, 0, 0);
+      g_disp_sound_v = label(right, "", F_TEXT, COL_MUTED);
+      icon_chevron_right(right, COL_MUTED);
+      make_button(r, COL_CARD);
+      lv_obj_add_event_cb(r, on_menu_row, LV_EVENT_CLICKED, (void *)(intptr_t)MP_SOUND);
+      lv_obj_set_hidden(r, !bd_sound_available());
       continue;
     }
     if (k == MP_ABOUT) {                          // About, first row: what this is (not an official product)

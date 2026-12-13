@@ -41,12 +41,25 @@ static void orig_save(const char *p, int w10, int deg) {
 static int g_bright = 100, g_idle = 10;
 static bool g_bounce = false, g_splash = true;
 static uint32_t g_set_dirty = 0, g_now = 0;
+// Sound: the volume, and per moment 0 = off or bd_sound_kind + 1 (saved as 4 bits each in "snd_events")
+static int g_snd_vol = BD_SOUND_VOLUME_DEFAULT;
+static uint8_t g_snd_ev[UI_SOUND_EVENTS];
 static void on_settings(int bright, int idle_min, bool bounce, bool splash) {
   g_bright = bright;
   g_idle = idle_min;
   g_bounce = bounce;
   g_splash = splash;
   g_set_dirty = g_now ? g_now : 0xFFFFFFFFu;     // 0 means nothing to save; not 1 (1 ms ahead, saved at once)
+}
+static void on_sound(int volume, const uint8_t *events) {
+  g_snd_vol = volume;
+  memcpy(g_snd_ev, events, sizeof g_snd_ev);
+  g_set_dirty = g_now ? g_now : 0xFFFFFFFFu;
+}
+static int snd_packed(void) {
+  int p = 0;
+  for (int i = 0; i < UI_SOUND_EVENTS; i++) p |= (g_snd_ev[i] & 15) << (4 * i);
+  return p;
 }
 
 // ---- state: bd_* -> the screens -------------------------------------------------------------------------------------
@@ -94,6 +107,13 @@ void bd_ui_init(void) {
          g_bounce ? "bouncing" : "still", g_splash ? "on" : "off", (unsigned)picks_load(NULL, 0));
   // brightness below 20 % is refused by ui_set_settings
   ui_set_settings(g_bright, g_idle, g_bounce, g_splash);
+  g_snd_vol = bd_store_get_int("snd_vol", BD_SOUND_VOLUME_DEFAULT);   // 10-100 %
+  if (g_snd_vol < 10 || g_snd_vol > 100) g_snd_vol = BD_SOUND_VOLUME_DEFAULT;
+  const int sp = bd_store_get_int("snd_events", 0);
+  for (int i = 0; i < UI_SOUND_EVENTS; i++) g_snd_ev[i] = (uint8_t)((sp >> (4 * i)) & 15);
+  ui_set_sound(g_snd_vol, g_snd_ev);
+  ui_on_sound(on_sound);
+  if (bd_sound_available()) bd_log("settings: sound volume %d %%, moments %04x", g_snd_vol, (unsigned)sp);
   if (g_splash) ui_splash();       // Display > "Splash at start" (on by default), after the saved settings
   ui_on_settings(on_settings);
 #ifdef BREWDECK_DEBUG_HTTP
@@ -176,8 +196,10 @@ void bd_ui_tick(uint32_t now) {
     bd_store_set_int("idle", g_idle);
     bd_store_set_int("bounce", g_bounce);
     bd_store_set_int("splash", g_splash);
-    bd_log("settings saved: brightness %d %%, idle %d min, idle clock %s", g_bright, g_idle,
-           g_bounce ? "bouncing" : "still");
+    bd_store_set_int("snd_vol", g_snd_vol);
+    bd_store_set_int("snd_events", snd_packed());
+    bd_log("settings saved: brightness %d %%, idle %d min, idle clock %s, sound volume %d %%, moments %04x", g_bright,
+           g_idle, g_bounce ? "bouncing" : "still", g_snd_vol, (unsigned)snd_packed());
   }
   bd_lvgl9_tick(now);
 }

@@ -226,6 +226,21 @@ void bd_wifi_forget(void);
 void bd_wifi_retry(void);
 void bd_set_machine_address(const char *host);                    // name (mDNS, ".local" optional) or IP; saved, used at once
 void bd_set_backlight(int pct);   // 0 = off, 20-100 = the panel's dimmest useful .. fully on (the board maps it)
+// sound (BD_HAS_SOUND): short built-in sounds on a board with a speaker (the ESP32-P4 board's speaker socket);
+// bd_sound_available() is false on a board without one, where bd_sound does nothing. Played in the background, at
+// once (a sound already playing is cut short). Which moments make a sound, and the volume, are the UI's settings.
+typedef enum {
+  BD_SOUND_BEEP = 0,    // one short beep
+  BD_SOUND_DOUBLE,      // two short beeps: attention
+  BD_SOUND_CHIME,       // two soft falling notes
+  BD_SOUND_RISING,      // three quick rising notes: done
+  BD_SOUND_KINDS
+} bd_sound_kind;
+bool bd_sound_available(void);
+void bd_sound(bd_sound_kind kind);
+// the volume of the sounds after this call: 10-100 %, 3 dB a step of 10 (outside: the nearest); 80 until set
+#define BD_SOUND_VOLUME_DEFAULT 80
+void bd_sound_volume(int pct);
 // firmware releases (BD_HAS_RELEASES): the core looks for a newer release at start and once a day (only its signed
 // description: version, size, checksum); installing downloads it into the free app slot, checks it and restarts into
 // it (progress: BD_EV_UPDATE, as for any update). Only while no shot, steam, hot water or flush runs (else BUSY);
@@ -344,6 +359,7 @@ typedef enum { BD_UPDATE_NONE = 0, BD_UPDATE_RECEIVING, BD_UPDATE_INSTALLED, BD_
 #define BD_HAS_RELEASES 1       // bd_release_*, bd_event.u.update.version
 #define BD_HAS_UI_CATALOG 1     // bd_ui_catalog, bd_ui_install
 #define BD_HAS_BREW_SWITCH 1    // bd_machine.brew_switch
+#define BD_HAS_SOUND 1          // bd_sound, bd_sound_available, bd_sound_volume
 
 typedef struct {
   bd_event_type type;

@@ -46,7 +46,10 @@ struct Restore { int id; char name[48]; int w10, deg; uint32_t t; };   // a rest
 enum { RV_PREV_NONE = 0, RV_PREV_LOADING, RV_PREV_READY, RV_PREV_MISSING, RV_PREV_FAILED };   // = bd_load (BD_LOAD_*)
 // menu pages (g_menu_page, menu_show_page); the address page uses the password page's objects
 enum { MP_LIST = -1, MP_DISPLAY, MP_SCALE, MP_WIFI, MP_ABOUT, MP_WIFI_DETAILS, MP_PASSWORD, MP_ADDRESS, MP_HISTORY,
-       MP_INTERFACE, MP_IFACE_DETAIL, MENU_PAGES };
+       MP_INTERFACE, MP_IFACE_DETAIL, MP_SOUND, MENU_PAGES };
+static const int DISP_ROW_H = 72;   // Display / Sound page rows: five fit between y 96 and the 24 px bottom margin
+// moments that can make a sound (Menu > Display > Sound; screens/sound.cpp)
+enum { SE_READY, SE_SHOT, SE_STEAM, SE_RELEASE, SE_N };
 // brewing screen / shot review (g_br_state)
 enum { BR_HIDDEN = 0, BR_BREWING, BR_DONE, BR_REVIEW };
 // the flush button: the machine's mode as bd_flush (BD_FLUSH_OFF = HOME), FL_UNKNOWN = busy, offline or not asked
@@ -296,3 +299,8 @@ extern bool g_hx_ok;
 void hist_page_shown(void);
 void hist_timer(void);
 void build_hist(lv_obj_t *m);
+void build_sound_page(lv_obj_t *m);
+void menu_refresh(void);            // the open menu page's values
+void sound_refresh(void);
+int sound_events_on(void);          // how many moments make a sound
+void ui_sound_event(int ev);        // SE_*: plays that moment's sound, if it has one

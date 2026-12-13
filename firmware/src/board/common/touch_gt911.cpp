@@ -51,6 +51,8 @@ size_t board_i2c_scan(char *out, size_t cap) {
   return n < cap ? n : cap - 1;
 }
 
+void *touch_i2c_bus(void) { return g_bus; }
+
 bool touch_begin() {
   i2c_master_bus_config_t bc = {};
   bc.i2c_port = -1;                                 // any free controller

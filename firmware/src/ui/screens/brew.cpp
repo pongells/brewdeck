@@ -509,7 +509,11 @@ static void on_brew_timer(lv_timer_t *t) {
 }
 
 void ui_shot_start(void) { if (g_br) g_br_new = true; }
-void ui_shot_end(void) { if (g_br_state == BR_BREWING) br_done(); }
+void ui_shot_end(void) {
+  if (g_br_state != BR_BREWING) return;
+  br_done();
+  ui_sound_event(SE_SHOT);
+}
 
 void ui_shot(const bd_shot_point *s) {
   if (!g_br) return;                               // no PSRAM: no brewing screen

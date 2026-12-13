@@ -14,6 +14,7 @@ static lv_obj_t *g_st_tank, *g_st_tank_pct, *g_st_wt;
 static int16_t g_st_s[ST_PTS];                      // temperature x10
 static int16_t g_st_ps[ST_PTS];                     // pressure x100
 static int g_st_n = 0, g_st_set_deg = 0;
+static bool g_st_ready = false;                     // this steam session reached its set point (its sound played)
 static uint32_t g_st_last = 0, g_st_t0 = 0;
 static int g_st_from = 0;                           // seconds since steam started of sample 0 (after 4 min it rolls)
 bool g_st_on = false;
@@ -168,6 +169,7 @@ void st_update(const bd_machine *d, bool on) {
     ready_cover();
     if (on) {
       g_st_n = 0;                                   // a new steam session: chart and clock from now
+      g_st_ready = false;
       g_st_from = 0;
       br_steam_started();                           // the last shot's screen gives way
       menu_close();                                 // and what was open: the menu, the profiles and the keypad are
@@ -180,6 +182,10 @@ void st_update(const bd_machine *d, bool on) {
   if (!on) return;
   char b[48];
   g_st_set_deg = d->steam_set;
+  if (!g_st_ready && g_st_set_deg > 0 && d->temperature >= g_st_set_deg - 1) {   // once a session, 1 degC short
+    g_st_ready = true;
+    ui_sound_event(SE_STEAM);
+  }
   snprintf(b, sizeof b, d->temperature >= 99.95f ? "%.0f" : "%.1f", d->temperature);
   set_text(g_st_temp, b);
   const uint32_t s = lv_tick_elaps(g_st_t0) / 1000;

@@ -8,6 +8,15 @@ is ready for wider use. The screen shows its version on the splash and in Menu >
 `v0.2.0-3-gabc1234`: 3 commits after v0.2.0). The UI API (`BD_API_VERSION` in `brewdeck_core.h`) has its own number,
 which changes only when a custom UI would need changes.
 
+## Unreleased
+
+- Sounds on the ESP32-P4 board, with a small speaker in its speaker socket. Menu > Display > Sound: a volume (10-100 %)
+  and, for each moment, off or one of four sounds (beep, two beeps, chime, rising): the machine ready
+  after warming up, a shot done, steam ready, and each pressure release (at the start of the countdown, before the
+  water comes). All off by default; each change plays the sound picked. The Display page's rows are 8 px shorter to
+  make room for the Sound row, and its footnote is gone. The ESP32-S3 has no audio: no Sound page there. UI API:
+  `bd_sound`, `bd_sound_volume`, `bd_sound_available` (`BD_HAS_SOUND`).
+
 ## v0.6.0 (2026-12-13)
 
 - After a shot that stopped by itself (stop weight, end of the profile), switching the brew switch off goes back to

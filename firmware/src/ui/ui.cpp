@@ -112,19 +112,23 @@ static LiveHeat live_heat(const bd_machine *d) {
   static uint32_t s_ready_since = 0;
   static int s_hold_rd = 2;                   // what the pill said before (1 Warming up / 2 Heating)
   static uint32_t s_heat_since = 0;
+  static bool s_warm = false;                 // this heating phase was a warm-up (Warming up): its Ready makes a sound
   // only a real heating phase arms the hold (Warming up, or Heating for HEAT_ARM_MS in a row): at temperature the
   // machine also reports HEATING for a second or so now and then
   if (heating_now) {
     if (!s_heat_since) s_heat_since = stamp_nz(lv_tick_get());
     if (rd == 1 || lv_tick_elaps(s_heat_since) >= HEAT_ARM_MS) { s_hold = true; s_hold_rd = rd == 1 ? 1 : 2; }
+    if (rd == 1) s_warm = true;
     s_ready_since = 0;
   } else s_heat_since = 0;
   if (!heating_now && s_hold) {
-    if (cooling || !rd_ok || rd != 3) s_hold = false;              // not READY (cooling, standby, ...): show that
+    if (cooling || !rd_ok || rd != 3) s_hold = s_warm = false;     // not READY (cooling, standby, ...): show that
     else if (!s_ready_since) s_ready_since = stamp_nz(lv_tick_get());
     else if (lv_tick_elaps(s_ready_since) >= READY_HOLD_MS) {
       s_hold = false;
       bd_log("ui: ready steady for %u s, showing Ready", (unsigned)(READY_HOLD_MS / 1000));
+      if (s_warm) ui_sound_event(SE_READY);   // only after a warm-up, not each reheat after a shot
+      s_warm = false;
     }
   }
   h.cooling = cooling;

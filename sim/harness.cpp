@@ -112,6 +112,15 @@ int main(int argc, char **argv) {
       ui_test_menu(k); lv_tick_inc(1100); lv_timer_handler();
       snprintf(path, sizeof path, "%s/%s.raw", dir, MP[k + 1]); dump(path);
     }
+    // Display > Sound, with some moments set (chime, rising, off, two beeps); page MP_SOUND (10, ui_int.h)
+    static const uint8_t SND[UI_SOUND_EVENTS] = {1 + BD_SOUND_CHIME, 1 + BD_SOUND_RISING, 0, 1 + BD_SOUND_DOUBLE};
+    ui_set_sound(BD_SOUND_VOLUME_DEFAULT, SND);
+    ui_test_menu(10); lv_tick_inc(1100); lv_timer_handler();
+    snprintf(path, sizeof path, "%s/menu_sound.raw", dir); dump(path);
+    ui_test_menu(0); lv_tick_inc(1100); lv_timer_handler();
+    snprintf(path, sizeof path, "%s/menu_display_sound.raw", dir); dump(path);   // its row says "3 on"
+    static const uint8_t OFF[UI_SOUND_EVENTS] = {0};
+    ui_set_sound(BD_SOUND_VOLUME_DEFAULT, OFF);
     ui_test_menu(-2);
   }
   {

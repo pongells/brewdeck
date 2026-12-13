@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 WEB="$PWD"; SIM="$WEB/.."; P="$SIM/../firmware"; OBJ="$WEB/obj"; DIST="$WEB/dist"
 mkdir -p "$OBJ" "$DIST"
-FLAGS="-O2 -DSIM_DIR=\"\" -DLV_SIM_HOST -DLV_CONF_INCLUDE_SIMPLE -I$P/include -I$SIM/lvgl -I$P/src/ui -I$P/src/core -w"
+FLAGS="-O2 -DSIM_DIR=\"\" -DLV_SIM_HOST -DLV_CONF_INCLUDE_SIMPLE -I$P/include -I$SIM/lvgl -I$P/src/ui -I$P/src/core -I$P/src/board/common -w"
 "$SIM/lvgl.sh" "$OBJ" emcc $FLAGS
 rm -f "$OBJ"/*.o
 for f in "$P"/src/ui/fonts/*.c; do emcc $FLAGS -c "$f" -o "$OBJ/font_$(basename "$f").o"; done

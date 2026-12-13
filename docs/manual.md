@@ -158,7 +158,8 @@ the machine has released it.
 ![The pressure-release glow, a notice, and the notices list](manual/notices.gif)
 
 - When the machine is about to release pressure (*Dropping beats in 3 … 2 … 1*, then *Releasing pressure*), the edges
-  of the screen glow blue and pulse with each beat, so you know water is coming before it does.
+  of the screen glow blue and pulse with each beat, so you know water is coming before it does. On the ESP32-P4 with a
+  speaker, a sound can play at the first beat of each countdown too (Menu > Display > Sound).
 - Other machine messages appear for 5 seconds in place of the state pill on Ready (as a banner at the top on other
   screens). The pressure release is not kept. A **bell** then appears at the top right, next to *Profiles*, and keeps
   the last 10; a blue dot means one came in while the screen was asleep and has not been shown yet. Tap the bell to
@@ -186,8 +187,13 @@ the machine has released it.
 
 - **Shot history**: the machine's stored shots (see above).
 - **Scale**: the scale's type, its connection and reading (read-only; the machine tares it at the start of a shot).
-- **Display**: brightness (20-100 %), *Dim after* (off or 1-60 minutes), *Idle clock* (still or bouncing) and
+- **Display**: brightness (20-100 %), *Dim after* (off or 1-60 minutes), *Idle clock* (still or bouncing),
   *Splash at start* (on or off). Saved on the screen.
+- **Display > Sound** (ESP32-P4 with a small speaker in its speaker socket): the *Volume* (10-100 %, 80 % at first; each change plays a sample) and a
+  sound for each moment: *Machine ready* (Ready after warming up from power-on, not after each shot), *Shot done*,
+  *Steam ready* (the boiler within 1 °C of the steam set point) and *Pressure release* (the start of each countdown,
+  before the water comes). Each is *Off* (the default) or *Beep*, *Two beeps*, *Chime* or *Rising*; every change plays
+  the sound picked. The Display page's Sound row says how many moments make a sound.
 - **Wi-Fi**: networks and the machine's address (next section).
 - **Interface** (ESP32-P4): the interfaces of the newest release, Brewdeck's own and those made by others (such as
   Ledger), each with a picture of its Ready screen and a line about it. Tap one for its details: a larger picture
