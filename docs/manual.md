@@ -6,6 +6,11 @@ machine over your Wi-Fi; nothing on the machine is rewired or reflashed (the pro
 you set are saved on the machine, as the web UI saves them). This manual walks through every screen. The animations
 are recorded from the emulator, which runs the same screen code against a recorded shot and a recorded steam session.
 
+> **Safety and liability.** Brewdeck is an unofficial project, not made or endorsed by the Gaggiuino team. It sends
+> commands to a machine that is hot and under pressure. Use it at your own risk: it comes as is, without any warranty,
+> and its authors are not liable for any damage or injury that comes from using it (see the [License](../LICENSE)).
+> Never leave the machine unattended while it is in use.
+
 - [Starting up](#starting-up)
 - [The Ready screen](#the-ready-screen)
 - [Brew temperature and stop weight](#brew-temperature-and-stop-weight)

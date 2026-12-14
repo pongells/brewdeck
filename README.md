@@ -33,6 +33,10 @@ weight) are saved on the machine, as the web UI saves them.
 > It works with Gaggiuino machines; all machine logic, safety and control stay in Gaggiuino's own firmware. Please
 > report Brewdeck problems here, not to the Gaggiuino team.
 
+> **Safety and liability.** Brewdeck sends commands to a machine that is hot and under pressure. Use it at your own
+> risk: it comes as is, without any warranty, and its authors are not liable for any damage or injury that comes from
+> using it (see the [License](LICENSE)). Never leave the machine unattended while it is in use.
+
 <p>
   <img src="docs/images/ready.png" width="400" alt="Ready screen: boiler temperature, brew temp and stop weight controls, profile preview">
   <img src="docs/images/brewing.png" width="400" alt="Brewing: live chart of pressure, flow, weight and temperature">
