@@ -110,8 +110,9 @@ also send their log to a log server you set.
     touch. It runs the same screens, shots and steam, but has less: see [ESP32-S3 screen](#esp32-s3-screen). Pins and
     timings: [`firmware/src/board/s3/board.h`](firmware/src/board/s3/board.h).
 - **Machine**: a Gaggiuino machine with its Wi-Fi web UI, on the same 2.4 GHz network as the screen. Tested with one
-  machine (Gaggiuino core 8aaf6f0 on an STM32U585 board, release c929939, then 11a5ca1: fine on the machine; only a
-  *spare screen* that received such an update is locked, see below); a Gaggiuino update can change the protocol.
+  machine (Gaggiuino core 8aaf6f0 on an STM32U585 board, release c929939, then 11a5ca1 and 12fe499: fine on the
+  machine; only a *spare screen* that received such an update is locked, see below); a Gaggiuino update can change
+  the protocol.
   Brewdeck keeps one of the machine's three WebSocket connections open and shows up to 24 profiles.
 
 **The Sunton was tested on one unit only**: a spare Gaggiuino Gen 3 screen (the Sunton hardware above) that had not yet
